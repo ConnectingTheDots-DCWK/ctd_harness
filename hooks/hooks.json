@@ -5,7 +5,11 @@
     ],
     "PostToolUse": [
       { "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/ctd_hooks.py\" post-tool-use", "timeout": 10 } ] }
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/ctd_hooks.py\" post-tool-use 0", "timeout": 10 },
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/ctd_hooks.py\" post-tool-use 1", "timeout": 10 },
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/ctd_hooks.py\" post-tool-use 2", "timeout": 10 }
+        ] }
     ],
     "PreToolUse": [
       { "matcher": "Bash",

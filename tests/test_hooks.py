@@ -30,12 +30,13 @@ class HookRunner(unittest.TestCase):
         self.data = self.tmp / "data"
         self.proj = make_project(self.tmp)
 
-    def run_hook(self, mode, event, project=None):
+    def run_hook(self, mode, event, project=None, slot=None):
         project = project or self.proj
         env = {k: v for k, v in os.environ.items() if not k.startswith(("CTD_", "CLAUDE_"))}
         env.update(CLAUDE_PLUGIN_ROOT=str(ROOT), CLAUDE_PLUGIN_DATA=str(self.data), CLAUDE_PROJECT_DIR=str(project))
         event = {"session_id": "s1", "cwd": str(project), **event}
-        out = subprocess.run([sys.executable, str(HOOKS), mode], input=json.dumps(event),
+        argv = [sys.executable, str(HOOKS), mode] + ([str(slot)] if slot is not None else [])
+        out = subprocess.run(argv, input=json.dumps(event),
                              capture_output=True, text=True, env=env, check=True)
         self.assertEqual(out.stderr, "")
         return json.loads(out.stdout) if out.stdout.strip() else None
@@ -62,8 +63,16 @@ class SessionStart(HookRunner):
 
 class PostToolUse(HookRunner):
     def read(self, path, session="s1"):
-        return self.run_hook("post-tool-use", {"session_id": session, "tool_name": "Read",
-                                               "tool_input": {"file_path": str(self.proj / path)}})
+        """Runs every slot, as hooks.json registers them, and merges what they add."""
+        event = {"session_id": session, "tool_name": "Read", "tool_input": {"file_path": str(self.proj / path)}}
+        texts = []
+        for slot in range(3):
+            r = self.run_hook("post-tool-use", event, slot=slot)
+            if r:
+                ctx = r["hookSpecificOutput"]["additionalContext"]
+                self.assertLessEqual(len(ctx), 10000)
+                texts.append(ctx)
+        return {"hookSpecificOutput": {"additionalContext": "\n\n".join(texts)}} if texts else None
 
     def test_rule_once_per_session_then_again_after_compact(self):
         first = self.context(self.read("lib/a.dart"))
@@ -77,9 +86,14 @@ class PostToolUse(HookRunner):
         self.assertIsNone(self.read("notes.txt"))
 
     def test_several_rules_at_once(self):
+        (self.proj / "pubspec.yaml").write_text("dependencies:\n  flutter:\n    sdk: flutter\n")
         ctx = self.context(self.read("test/a_test.dart"))
-        self.assertIn("[ctd:lang-dart]", ctx)
-        self.assertIn("[ctd:testing]", ctx)
+        for rule in ("lang-dart", "lang-flutter", "testing"):
+            self.assertIn(f"[ctd:{rule}]", ctx)
+
+    def test_every_rule_fits_one_output(self):
+        for rule in json.loads((ROOT / "rules" / "index.json").read_text())["rules"]:
+            self.assertLess(len((ROOT / "rules" / rule["file"]).read_text()), 9000, rule["id"])
 
     def test_flutter_rule_needs_flutter_pubspec(self):
         (self.proj / "pure").mkdir()

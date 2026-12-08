@@ -4,7 +4,8 @@
   session-start   adds context/core.md (always-on conventions); on compact or clear,
                   forgets which path-scoped rules were sent so they load again
   post-tool-use   after Read/Edit/Write of a file, adds every rules/*.md whose globs
-                  (rules/index.json) match it, once per session
+                  (rules/index.json) match it, once per session; registered once per slot
+                  (post-tool-use <slot>) so several large rules fit under the per-output cap
   pre-tool-use    denies Bash git commands that break the git conventions: commit
                   subject format, branch names, staging a .env file
 
@@ -176,7 +177,10 @@ def rules_for(path: str, index: list[dict], project: Path) -> list[dict]:
             if globmatch.matches_any(path, r.get("globs", [])) and _when_holds(r.get("when"), path, project)]
 
 
-def post_tool_use(event: dict) -> None:
+RULE_SLOTS = 3  # hooks.json registers post-tool-use once per slot; each output has its own size cap
+
+
+def post_tool_use(event: dict, slot: int = 0) -> None:
     project = _project(event)
     if not is_active(project):
         return
@@ -187,7 +191,9 @@ def post_tool_use(event: dict) -> None:
     path = rel_path(file_path, project)
     sdir = _session_dir(event.get("session_id", ""))
     parts, used = [], 0
-    for rule in rules_for(path, load_index(), project):
+    for i, rule in enumerate(rules_for(path, load_index(), project)):
+        if i % RULE_SLOTS != slot:
+            continue  # another slot owns it
         marker = sdir / f"{rule['id']}.sent"
         if marker.exists():
             continue
@@ -359,15 +365,18 @@ HANDLERS = {"session-start": session_start, "post-tool-use": post_tool_use, "pre
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] not in HANDLERS:
-        print(f"usage: ctd_hooks.py {{{'|'.join(HANDLERS)}}} < event.json", file=sys.stderr)
+    if len(argv) not in (2, 3) or argv[1] not in HANDLERS:
+        print(f"usage: ctd_hooks.py {{{'|'.join(HANDLERS)}}} [slot] < event.json", file=sys.stderr)
         return 2
     try:
         event = json.load(sys.stdin)
     except ValueError:
         event = {}
     try:
-        HANDLERS[argv[1]](event)
+        if argv[1] == "post-tool-use":
+            post_tool_use(event, int(argv[2]) if len(argv) == 3 else 0)
+        else:
+            HANDLERS[argv[1]](event)
     except Exception as exc:  # a broken hook must never block the session
         print(f"ctd hook {argv[1]} failed: {exc!r}", file=sys.stderr)
     return 0
