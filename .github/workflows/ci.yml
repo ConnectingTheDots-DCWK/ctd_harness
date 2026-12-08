@@ -47,4 +47,4 @@ jobs:
         with:
           python-version: '3.x'
       - run: pip install zizmor==1.33.1
-      - run: zizmor --format=github .github/workflows
+      - run: zizmor --config .github/zizmor.yml --format=github .github/workflows templates/.github/workflows

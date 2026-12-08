@@ -1,0 +1,128 @@
+# Reusable: create or update a DRAFT GitHub release whose notes are the
+# changelog section of the tagged version.
+#
+# Never publishes, and refuses to touch a release that is already published
+# (a published release is replaced by the next version, not edited). The
+# caller builds assets itself and hands them over as an artifact; this
+# workflow adds a SHA256SUMS file over the globs given. The changelog
+# section comes from bin/ctd-check-changelog in ctd_harness, checked out at
+# `harness-ref`.
+#
+# Caller: uses: ConnectingTheDots-DCWK/ctd_harness/.github/workflows/release-notes.yml@v0
+name: Release notes (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Tag of the release, v<version> or <component>-v<version>.
+        type: string
+        required: true
+      prerelease:
+        description: Mark the release as a prerelease.
+        type: boolean
+        default: false
+      harness-ref:
+        description: ctd_harness ref the changelog tool is taken from.
+        type: string
+        default: v0
+      assets-artifact:
+        description: Name of a workflow artifact with files to attach; unpacked into dist/.
+        type: string
+        default: ""
+      asset-globs:
+        description: Newline-separated globs, relative to the workspace (e.g. dist/*.zip), attached with a SHA256SUMS file.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ConnectingTheDots-DCWK/ctd_harness
+          ref: ${{ inputs.harness-ref }}
+          path: .ctd-harness
+          sparse-checkout: |
+            bin
+            hooks
+          persist-credentials: false
+      - name: Extract the changelog section
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG##*-v}"
+          version="${version#v}"
+          python3 .ctd-harness/bin/ctd-check-changelog --release "$version" > "$RUNNER_TEMP/notes.md"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes.md
+          retention-days: 1
+
+  draft:
+    needs: notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: notes
+      - uses: actions/download-artifact@v8
+        if: ${{ inputs.assets-artifact != '' }}
+        with:
+          name: ${{ inputs.assets-artifact }}
+          path: dist
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          ASSET_GLOBS: ${{ inputs.asset-globs }}
+        run: |
+          shopt -s nullglob globstar
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          state="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo missing)"
+          case "$state" in
+            missing)
+              gh release create "$TAG" --draft --title "$TAG" --notes-file notes/notes.md "${flags[@]}"
+              ;;
+            true)
+              gh release edit "$TAG" --title "$TAG" --notes-file notes/notes.md "${flags[@]}"
+              ;;
+            *)
+              echo "::error::release $TAG is already published; ship the fix as the next version"
+              exit 1
+              ;;
+          esac
+
+          files=()
+          while IFS= read -r pattern; do
+            [ -n "$pattern" ] || continue
+            matches=( $pattern )
+            if [ "${#matches[@]}" -eq 0 ]; then
+              echo "::error::asset glob '$pattern' matched nothing"
+              exit 1
+            fi
+            files+=("${matches[@]}")
+          done <<< "$ASSET_GLOBS"
+
+          if [ "${#files[@]}" -gt 0 ]; then
+            sha256sum "${files[@]}" > SHA256SUMS
+            gh release upload "$TAG" --clobber "${files[@]}" SHA256SUMS
+          fi

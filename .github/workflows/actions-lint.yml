@@ -1,0 +1,48 @@
+# Reusable: zizmor over the caller's .github/workflows.
+#
+# Uses the caller's .github/zizmor.yml when present, otherwise the org policy
+# (.github/zizmor.yml in ctd_harness: actions/*, github/* and our reusable
+# workflows on a major tag, everything else on a full commit SHA). Runs offline,
+# so it needs no token; it does not fix anything.
+#
+# Caller: uses: ConnectingTheDots-DCWK/ctd_harness/.github/workflows/actions-lint.yml@v0
+name: Actions lint (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      harness-ref:
+        description: ctd_harness ref the default policy is read from.
+        type: string
+        default: v0
+
+permissions:
+  contents: read
+
+jobs:
+  zizmor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ConnectingTheDots-DCWK/ctd_harness
+          ref: ${{ inputs.harness-ref }}
+          path: .ctd-harness
+          sparse-checkout: .github/zizmor.yml
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Install zizmor
+        run: pip install zizmor==1.33.1
+      - name: Lint workflows
+        run: |
+          config=.github/zizmor.yml
+          if [ ! -f "$config" ]; then
+            config=.ctd-harness/.github/zizmor.yml
+          fi
+          zizmor --offline --config "$config" .github/workflows
