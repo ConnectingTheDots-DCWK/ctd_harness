@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""ctd-mise-pin <tool>: print the version mise.toml pins for a tool."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
+from ctd_mise_pin import main  # noqa: E402
+
+sys.exit(main())

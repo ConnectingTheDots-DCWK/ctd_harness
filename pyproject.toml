@@ -14,7 +14,27 @@ license = { text = "MIT OR Apache-2.0" }
 [project.scripts]
 ctd-check-commit-msg = "ctd_git_checks:main_commit_msg"
 ctd-check-branch = "ctd_git_checks:main_branch"
+ctd-scan-secrets = "ctd_scan_secrets:main"
+ctd-pre-push = "ctd_pre_push:main"
+ctd-mise-pin = "ctd_mise_pin:main"
+ctd-doctor = "ctd_doctor:main"
+ctd-lint-claude-md = "ctd_lint_claude_md:main"
+ctd-check-imports = "ctd_check_imports:main"
+ctd-check-changelog = "ctd_check_changelog:main"
+ctd-check-version = "ctd_check_version:main"
+ctd-sync-labels = "ctd_sync_labels:main"
 
 [tool.setuptools]
 package-dir = { "" = "hooks/lib" }
-py-modules = ["conventions", "globmatch", "ctd_git_checks"]
+py-modules = [
+    "conventions", "globmatch", "ctd_git_checks",
+    "ctd_scan_secrets",
+    "ctd_pre_push",
+    "ctd_mise_pin",
+    "ctd_doctor",
+    "ctd_lint_claude_md",
+    "ctd_check_imports",
+    "ctd_check_changelog",
+    "ctd_check_version",
+    "ctd_sync_labels",
+]

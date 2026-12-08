@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""ctd-sync-labels [--repo owner/name] [--dry-run] [--prune] [labels.json]: sync GitHub labels."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
+from ctd_sync_labels import main  # noqa: E402
+
+sys.exit(main())
