@@ -4,13 +4,13 @@
 #     hooks: [{id: ctd-commit-msg}, {id: ctd-branch-name}]
 - id: ctd-commit-msg
   name: commit message follows Conventional Commits with an emoji
-  entry: bin/ctd-check-commit-msg
+  entry: ctd-check-commit-msg
   language: python
   stages: [commit-msg]
   always_run: true
 - id: ctd-branch-name
   name: branch name follows conventionalbranch.org
-  entry: bin/ctd-check-branch
+  entry: ctd-check-branch
   language: python
   stages: [pre-push]
   always_run: true

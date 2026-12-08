@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
-"""ctd-check-branch [name]: check a branch name (default: the current branch). Exit 1 with the reason."""
-import subprocess
+"""ctd-check-branch [name]: check a branch name (default: the current branch)."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
-import conventions  # noqa: E402
 
-name = sys.argv[1] if len(sys.argv) > 1 else subprocess.run(
-    ["git", "branch", "--show-current"], capture_output=True, text=True, check=True).stdout.strip()
-if not name:
-    sys.exit(0)  # detached HEAD
-reason = conventions.check_branch(name)
-if reason:
-    sys.exit(f"branch '{name}' rejected: {reason}")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
+from ctd_git_checks import main_branch  # noqa: E402
+
+sys.exit(main_branch())

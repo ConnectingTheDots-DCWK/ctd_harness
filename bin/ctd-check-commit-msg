@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""git commit-msg hook: ctd-check-commit-msg <message-file>. Exit 1 with the reason on a bad subject."""
+"""commit-msg hook: ctd-check-commit-msg <message-file>."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
-import conventions  # noqa: E402
 
-if len(sys.argv) != 2:
-    sys.exit("usage: ctd-check-commit-msg <commit-message-file>")
-reason = conventions.check_commit_message(Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace"))
-if reason:
-    sys.exit(f"commit message rejected: {reason}")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
+from ctd_git_checks import main_commit_msg  # noqa: E402
+
+sys.exit(main_commit_msg())

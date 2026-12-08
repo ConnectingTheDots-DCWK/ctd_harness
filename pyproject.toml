@@ -1,0 +1,20 @@
+# Makes the bin/ tools installable, so pre-commit (language: python) can run them from other repositories.
+# Each tool is a module in hooks/lib with a main(argv=None) -> int; bin/ holds thin shims for Claude sessions.
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctd-harness"
+version = "0.1.0"
+description = "ConnectingTheDots conventions: git checks and repository tooling"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+
+[project.scripts]
+ctd-check-commit-msg = "ctd_git_checks:main_commit_msg"
+ctd-check-branch = "ctd_git_checks:main_branch"
+
+[tool.setuptools]
+package-dir = { "" = "hooks/lib" }
+py-modules = ["conventions", "globmatch", "ctd_git_checks"]
