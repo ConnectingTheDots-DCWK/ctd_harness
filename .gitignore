@@ -1,0 +1,4 @@
+# Survey notes summarize private repos: local only, never published.
+/research/
+__pycache__/
+*.pyc

@@ -1,0 +1,17 @@
+# Hooks other repos use through pre-commit:
+#   - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
+#     rev: v0.1.0
+#     hooks: [{id: ctd-commit-msg}, {id: ctd-branch-name}]
+- id: ctd-commit-msg
+  name: commit message follows Conventional Commits with an emoji
+  entry: bin/ctd-check-commit-msg
+  language: python
+  stages: [commit-msg]
+  always_run: true
+- id: ctd-branch-name
+  name: branch name follows conventionalbranch.org
+  entry: bin/ctd-check-branch
+  language: python
+  stages: [pre-push]
+  always_run: true
+  pass_filenames: false

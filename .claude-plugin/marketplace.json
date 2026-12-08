@@ -1,0 +1,12 @@
+{
+  "name": "connectingthedots",
+  "owner": { "name": "ConnectingTheDots-DCWK", "url": "https://github.com/ConnectingTheDots-DCWK" },
+  "metadata": { "description": "Plugins shared across the ConnectingTheDots repositories." },
+  "plugins": [
+    {
+      "name": "ctd",
+      "source": "./",
+      "description": "ConnectingTheDots shared conventions, loaded only where they apply."
+    }
+  ]
+}

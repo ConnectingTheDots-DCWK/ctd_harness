@@ -1,0 +1,8 @@
+ConnectingTheDots conventions (ctd plugin). They hold in every ConnectingTheDots repository; a repository's own CLAUDE.md adds domain knowledge on top. More specific conventions arrive automatically when a file of their kind is first read or edited (marked [ctd:<id>]), and the ctd:* skills cover processes such as releases.
+
+## Git
+
+- **Commit subjects follow Conventional Commits 1.0.0 with an emoji after the colon:** `type(scope): <emoji> subject`, e.g. `feat(ports): ✨ ports can have a shape of their own`. Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert; `!` after the type or scope marks a breaking change. The emoji is the character itself, never a `:shortcode:`, and any emoji that fits will do: it is there to make history quick to scan. A hook rejects other subjects.
+- **Branch names follow conventionalbranch.org:** `feature/`, `bugfix/`, `hotfix/`, `release/` or `chore/` (`feat/` and `fix/` also accepted), then lowercase words joined by hyphens; dots only in release versions (`release/1.6.0`). A branch stacked on another stays flat: `feature/foo-bar`, never `feature/foo/bar`, because git cannot hold both refs.
+- **Merging:** features, large patches and versions land with a merge commit, so their commits stay readable. Squash only a small PR that isn't stacked, or one whose commits are messy or not conventional. Never rebase-merge. Merge and squash commits take the PR title, so the PR title follows the commit convention too.
+- **Never commit secrets:** no `.env` files (commit a `.env.example`), keys or tokens; a secret scan runs on commit and in CI.

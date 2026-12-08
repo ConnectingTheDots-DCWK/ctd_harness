@@ -1,0 +1,139 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOKS = ROOT / "hooks" / "lib" / "ctd_hooks.py"
+
+
+def make_project(tmp: Path, remote: str | None = "git@github.com:ConnectingTheDots-DCWK/demo.git",
+                 settings: str | None = None) -> Path:
+    proj = tmp / "proj"
+    (proj / ".git").mkdir(parents=True)
+    cfg = "[core]\n\tbare = false\n"
+    if remote:
+        cfg += f'[remote "origin"]\n\turl = {remote}\n'
+    (proj / ".git" / "config").write_text(cfg)
+    if settings is not None:
+        (proj / ".claude").mkdir()
+        (proj / ".claude" / "settings.json").write_text(settings)
+    return proj
+
+
+class HookRunner(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.data = self.tmp / "data"
+        self.proj = make_project(self.tmp)
+
+    def run_hook(self, mode, event, project=None):
+        project = project or self.proj
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CTD_", "CLAUDE_"))}
+        env.update(CLAUDE_PLUGIN_ROOT=str(ROOT), CLAUDE_PLUGIN_DATA=str(self.data), CLAUDE_PROJECT_DIR=str(project))
+        event = {"session_id": "s1", "cwd": str(project), **event}
+        out = subprocess.run([sys.executable, str(HOOKS), mode], input=json.dumps(event),
+                             capture_output=True, text=True, env=env, check=True)
+        self.assertEqual(out.stderr, "")
+        return json.loads(out.stdout) if out.stdout.strip() else None
+
+    def context(self, result):
+        return result["hookSpecificOutput"]["additionalContext"] if result else ""
+
+
+class SessionStart(HookRunner):
+    def test_core_in_org_repo(self):
+        ctx = self.context(self.run_hook("session-start", {"source": "startup"}))
+        self.assertIn("Conventional Commits", ctx)
+        self.assertLessEqual(len(ctx), 10000)
+
+    def test_silent_outside_org(self):
+        other = make_project(self.tmp / "o", remote="https://github.com/someone/else.git")
+        self.assertIsNone(self.run_hook("session-start", {"source": "startup"}, other))
+
+    def test_fork_enabled_by_project_settings(self):
+        fork = make_project(self.tmp / "f", remote="https://github.com/contributor/fl_panel.git",
+                            settings='{"enabledPlugins": {"ctd@connectingthedots": true}}')
+        self.assertIn("Conventional Commits", self.context(self.run_hook("session-start", {"source": "startup"}, fork)))
+
+
+class PostToolUse(HookRunner):
+    def read(self, path, session="s1"):
+        return self.run_hook("post-tool-use", {"session_id": session, "tool_name": "Read",
+                                               "tool_input": {"file_path": str(self.proj / path)}})
+
+    def test_rule_once_per_session_then_again_after_compact(self):
+        first = self.context(self.read("lib/a.dart"))
+        self.assertIn("[ctd:lang-dart]", first)
+        self.assertIsNone(self.read("lib/b.dart"))
+        self.assertIn("[ctd:lang-dart]", self.context(self.read("lib/b.dart", session="s2")))
+        self.run_hook("session-start", {"source": "compact"})
+        self.assertIn("[ctd:lang-dart]", self.context(self.read("lib/c.dart")))
+
+    def test_no_rule_for_unmatched_file(self):
+        self.assertIsNone(self.read("notes.txt"))
+
+    def test_several_rules_at_once(self):
+        ctx = self.context(self.read("test/a_test.dart"))
+        self.assertIn("[ctd:lang-dart]", ctx)
+        self.assertIn("[ctd:testing]", ctx)
+
+    def test_flutter_rule_needs_flutter_pubspec(self):
+        (self.proj / "pure").mkdir()
+        (self.proj / "pure" / "pubspec.yaml").write_text("name: pure\n")
+        (self.proj / "app" / "lib").mkdir(parents=True)
+        (self.proj / "app" / "pubspec.yaml").write_text("dependencies:\n  flutter:\n    sdk: flutter\n")
+        self.assertNotIn("[ctd:lang-flutter]", self.context(self.read("pure/lib/a.dart")))
+        self.assertIn("[ctd:lang-flutter]", self.context(self.read("app/lib/main.dart")))
+
+    def test_silent_outside_org(self):
+        other = make_project(self.tmp / "o", remote=None)
+        self.assertIsNone(self.run_hook("post-tool-use", {"tool_name": "Read",
+                                                          "tool_input": {"file_path": str(other / "a.dart")}}, other))
+
+
+class Guard(HookRunner):
+    def bash(self, cmd, project=None):
+        r = self.run_hook("pre-tool-use", {"tool_name": "Bash", "tool_input": {"command": cmd}}, project)
+        return r["hookSpecificOutput"]["permissionDecisionReason"] if r else None
+
+    def test_commit_messages(self):
+        self.assertIsNone(self.bash('git commit -m "feat(x): ✨ add it"'))
+        self.assertIsNotNone(self.bash('git commit -m "add it"'))
+        self.assertIsNotNone(self.bash("git add . && git commit -am 'add it'"))
+        self.assertIsNotNone(self.bash('cd sub && git -C . commit --message="wip"'))
+        self.assertIsNone(self.bash("git commit --amend --no-edit"))
+        self.assertIsNone(self.bash('git commit -m "$(date)"'))  # dynamic: left to the git hook
+        heredoc = "git commit -m \"$(cat <<'EOF'\n{}\n\nCo-Authored-By: X\nEOF\n)\""
+        self.assertIsNone(self.bash(heredoc.format("fix: 🐛 it works")))
+        self.assertIsNotNone(self.bash(heredoc.format("It works now")))
+        self.assertIsNotNone(self.bash('git status\ngit commit -m "nope"'))
+
+    def test_commit_message_file(self):
+        (self.proj / "msg.txt").write_text("bad subject\n")
+        self.assertIsNotNone(self.bash("git commit -F msg.txt"))
+
+    def test_branches(self):
+        self.assertIsNone(self.bash("git switch -c feature/port-shapes"))
+        self.assertIsNotNone(self.bash("git checkout -b version/1.6"))
+        self.assertIsNotNone(self.bash("git branch Fix_Thing"))
+        self.assertIsNone(self.bash("git branch -d version/1.6"))
+        self.assertIsNotNone(self.bash("git branch -m old feature/foo/bar"))
+        self.assertIsNone(self.bash("git worktree add -b release/1.7.0 ../wt"))
+
+    def test_env_files(self):
+        self.assertIsNotNone(self.bash("git add .env"))
+        self.assertIsNotNone(self.bash("git add config/.env.local"))
+        self.assertIsNone(self.bash("git add .env.example src/env.ts"))
+
+    def test_non_git_and_outside_org(self):
+        self.assertIsNone(self.bash('echo "git commit -m nope"'))
+        other = make_project(self.tmp / "o", remote="https://gitlab.com/x/y.git")
+        self.assertIsNone(self.bash('git commit -m "anything"', other))
+
+
+if __name__ == "__main__":
+    unittest.main()

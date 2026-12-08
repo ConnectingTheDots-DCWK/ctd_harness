@@ -1,0 +1,10 @@
+{
+  "name": "ctd",
+  "version": "0.1.0",
+  "description": "ConnectingTheDots shared conventions: git workflow, engineering, per-language rules, testing, CI and release, loaded only where they apply.",
+  "author": { "name": "ConnectingTheDots-DCWK", "url": "https://github.com/ConnectingTheDots-DCWK" },
+  "homepage": "https://github.com/ConnectingTheDots-DCWK/ctd_harness",
+  "repository": "https://github.com/ConnectingTheDots-DCWK/ctd_harness",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["conventions", "conventional-commits", "harness"]
+}
