@@ -1,0 +1,7 @@
+# Template: root rust-toolchain.toml. Source of truth: rules/lang-rust.md.
+# Pin an exact version (never "stable"), keep `rust-version` in Cargo.toml equal
+# to it, and list every target the repo ships. One file at the workspace root.
+[toolchain]
+channel = "1.98.0" # replace with the exact version the repo builds with
+components = ["rustfmt", "clippy"]
+targets = [] # every shipped target, e.g. "x86_64-unknown-linux-gnu"

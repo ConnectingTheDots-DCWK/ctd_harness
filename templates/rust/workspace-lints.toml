@@ -1,0 +1,44 @@
+# Template: the lint tables to paste into the workspace Cargo.toml.
+# Source of truth: the table in rules/lang-rust.md; if they disagree, the rule
+# wins. Every member crate then sets:
+#
+#     [lints]
+#     workspace = true
+#
+# CI and the pre-push hook run `cargo clippy --workspace --all-targets -- -D warnings`.
+#
+# Binary crates: `[lints] workspace = true` cannot be combined with per-crate
+# lint keys, so a binary opts out of print_stdout, print_stderr and exit with a
+# crate-level attribute in main.rs, with a reason:
+#
+#     // This is a CLI: printing and choosing the exit code is its job.
+#     #![allow(clippy::print_stdout, clippy::print_stderr, clippy::exit)]
+#
+# Binary and FFI crates may likewise allow `unreachable_pub` or `missing_docs`
+# at the crate root, with a reason, rather than edit this shared table.
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cast_precision_loss = "allow"
+doc_markdown = "allow"
+match_same_arms = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+similar_names = "allow"
+too_many_lines = "allow"
+dbg_macro = "warn"
+use_self = "warn"
+redundant_clone = "warn"
+print_stdout = "warn" # libraries do not print or exit on their own
+print_stderr = "warn"
+exit = "warn"

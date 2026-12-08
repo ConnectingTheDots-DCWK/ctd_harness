@@ -1,0 +1,11 @@
+# Template: .clang-format at the repo root. Source of truth: rules/lang-cpp.md
+# (one file for C and C++, Allman braces). Checked by the pre-commit hook and CI,
+# never applied by them. Pin clang-format to the same LLVM major as clang-tidy.
+# Only Allman braces are fixed by the rule; the rest is the Google base style
+# with the widths below, which the rule leaves to the repo (override in place).
+BasedOnStyle: Google
+BreakBeforeBraces: Allman
+ColumnLimit: 100
+IndentWidth: 4
+UseTab: Never
+AccessModifierOffset: -2

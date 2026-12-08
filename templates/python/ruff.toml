@@ -1,0 +1,15 @@
+# Template: Ruff settings. Source of truth: rules/lang-python.md, which keeps
+# them in pyproject.toml: paste this body under [tool.ruff] there (with
+# [format] becoming [tool.ruff.format]), or keep it as ruff.toml in a repo
+# without one. Ruff runs check-only in hooks
+# and CI (`ruff format --check`, `ruff check`).
+line-length = 100
+indent-width = 4
+
+# Generated files are neither formatted nor linted, and never hand-edited.
+# Add the repo's generated paths here, e.g. "src/**/_generated.py".
+extend-exclude = []
+
+[format]
+quote-style = "double"
+indent-style = "space"

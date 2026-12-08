@@ -1,0 +1,15 @@
+<!--
+  Template: root Directory.Build.props. Source of truth: rules/lang-csharp.md.
+  Projects inherit these and do not repeat them; a per-project override carries
+  a comment saying why. Pair with global.json (SDK pin) and .editorconfig.
+-->
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

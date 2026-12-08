@@ -1,0 +1,20 @@
+# Template: .clang-tidy at the repo root. Source of truth: rules/lang-cpp.md.
+# A trimmed allow-list with every warning an error, so each enabled check is one
+# somebody acts on. Add a check only when it will be acted on, and a `-check`
+# opt-out only with a comment saying why. Run on one Clang CI leg, with
+# clang-tidy pinned to the same LLVM major as clang-format.
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  performance-*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  misc-unused-using-decls,
+  misc-redundant-expression,
+  readability-container-size-empty
+WarningsAsErrors: '*'
+# Own headers only, so vendored code stays out of the report. Replace with the
+# repo's include directory, e.g. '^.*/include/<project>/.*'.
+HeaderFilterRegex: '.*/include/.*'
+FormatStyle: file

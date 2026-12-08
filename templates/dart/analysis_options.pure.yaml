@@ -1,0 +1,20 @@
+# Template: analysis_options.yaml for a pure-Dart package (no Flutter).
+# Copy to <package>/analysis_options.yaml. Source of truth: rules/lang-dart.md;
+# if this file and the rule disagree, the rule wins.
+#
+# `lints`, not `flutter_lints`: a Flutter-assuming ruleset is the first way a
+# Flutter dependency sneaks into a pure package. Needs `lints` in dev_dependencies.
+# Run as `dart analyze --fatal-infos lib test` (add bin, hook where present).
+include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+    strict-inference: true
+
+linter:
+  rules:
+    unawaited_futures: true
+    # Published libraries only: uncomment for a package that goes to pub.dev.
+    # public_member_api_docs: true
