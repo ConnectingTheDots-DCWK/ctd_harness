@@ -7,7 +7,8 @@
                   (rules/index.json) match it, once per session; registered once per slot
                   (post-tool-use <slot>) so several large rules fit under the per-output cap
   pre-tool-use    denies Bash git commands that break the git conventions: commit
-                  subject format, branch names, staging a .env file
+                  subject format, branch names, staging a .env file; and `rm -r` of a
+                  Dart package's build/ or .dart_tool/
 
 The hooks act only in ConnectingTheDots repositories (see is_active), because org
 managed settings enable the plugin in every session of every org member.
@@ -240,8 +241,8 @@ def _top_level_newlines_to_semicolons(cmd: str) -> str:
     return "".join(out)
 
 
-def git_invocations(cmd: str) -> list[list[str]]:
-    """Each `git <subcommand> args...` in a shell command, global options removed."""
+def simple_commands(cmd: str) -> list[list[str]]:
+    """The simple commands of a shell command line as argv lists, leading VAR=value removed."""
     try:
         lex = shlex.shlex(_top_level_newlines_to_semicolons(cmd), posix=True, punctuation_chars=True)
         lex.whitespace_split = True
@@ -256,11 +257,20 @@ def git_invocations(cmd: str) -> list[list[str]]:
         else:
             cur.append(t)
     segments.append(cur)
-    found = []
+    out = []
     for seg in segments:
-        while seg and re.match(r"^\w+=", seg[0]):  # leading VAR=value assignments
+        while seg and re.match(r"^\w+=", seg[0]):
             seg = seg[1:]
-        if not seg or os.path.basename(seg[0]) != "git":
+        if seg:
+            out.append(seg)
+    return out
+
+
+def git_invocations(cmd: str) -> list[list[str]]:
+    """Each `git <subcommand> args...` in a shell command, global options removed."""
+    found = []
+    for seg in simple_commands(cmd):
+        if os.path.basename(seg[0]) != "git":
             continue
         args, i = seg[1:], 0
         while i < len(args) and args[i].startswith("-"):
@@ -347,14 +357,39 @@ def check_bash(cmd: str, cwd: Path) -> str | None:
     return None
 
 
+_PROTECTED_BUILD_DIRS = {"build", ".dart_tool"}
+
+
+def check_rm(cmd: str, cwd: Path) -> str | None:
+    """Deleting a Dart package's build/ or .dart_tool/ by hand leaves stale native-assets
+    build stamps behind, after which hook builds are silently skipped; `flutter clean` doesn't."""
+    for seg in simple_commands(cmd):
+        if seg[0] == "cd" and len(seg) == 2:  # follow `cd dir && rm ...`
+            cwd = cwd / seg[1]
+            continue
+        if os.path.basename(seg[0]) != "rm" or not any(
+                a.startswith("-") and not a.startswith("--") and "r" in a.lower() or a == "--recursive"
+                for a in seg[1:]):
+            continue
+        for a in seg[1:]:
+            if a.startswith("-"):
+                continue
+            target = (cwd / a.rstrip("/\\")).resolve()
+            if target.name in _PROTECTED_BUILD_DIRS and (target.parent / "pubspec.yaml").is_file():
+                return (f"don't delete {a} of a Dart package by hand: it leaves stale build stamps that make "
+                        "native-assets builds skip; run `fvm flutter clean` (or `dart run` a clean script) instead")
+    return None
+
+
 def pre_tool_use(event: dict) -> None:
     project = _project(event)
     if not is_active(project):
         return
     cmd = (event.get("tool_input") or {}).get("command") or ""
-    if "git" not in cmd:
-        return
-    reason = check_bash(cmd, Path(event.get("cwd") or project))
+    cwd = Path(event.get("cwd") or project)
+    reason = check_rm(cmd, cwd) if "rm" in cmd else None
+    if not reason and "git" in cmd:
+        reason = check_bash(cmd, cwd)
     if reason:
         _deny(reason)
 

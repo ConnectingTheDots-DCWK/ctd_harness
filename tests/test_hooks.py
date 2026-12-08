@@ -145,6 +145,16 @@ class Guard(HookRunner):
         self.assertIsNotNone(self.bash("git add config/.env.local"))
         self.assertIsNone(self.bash("git add .env.example src/env.ts"))
 
+    def test_rm_dart_build_dirs(self):
+        (self.proj / "pkg").mkdir()
+        (self.proj / "pkg" / "pubspec.yaml").write_text("name: pkg\n")
+        self.assertIsNotNone(self.bash("cd pkg && rm -rf build"))
+        self.assertIsNotNone(self.bash("rm -rf pkg/build/"))
+        self.assertIsNotNone(self.bash("rm -r -f pkg/.dart_tool"))
+        self.assertIsNone(self.bash("rm -rf build"))  # project root has no pubspec.yaml
+        self.assertIsNone(self.bash("rm pkg/build"))  # not recursive
+        self.assertIsNone(self.bash("rm -rf pkg/build/web"))
+
     def test_non_git_and_outside_org(self):
         self.assertIsNone(self.bash('echo "git commit -m nope"'))
         other = make_project(self.tmp / "o", remote="https://gitlab.com/x/y.git")
