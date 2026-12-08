@@ -41,6 +41,24 @@ The git conventions are enforced twice: a Claude hook denies non-conforming `git
     - id: ctd-branch-name
 ```
 
+## Tools
+
+Each is a `bin/` command inside Claude sessions and a pre-commit hook id elsewhere (`.pre-commit-hooks.yaml`); `--help` gives the details.
+
+| Command | Checks or does |
+|---|---|
+| `ctd-check-commit-msg`, `ctd-check-branch` | commit subject and branch name conventions |
+| `ctd-scan-secrets` | TruffleHog over staged changes, a range or the whole history |
+| `ctd-pre-push` | runs the checks `tool/pre_push.json` maps to the changed paths |
+| `ctd-lint-claude-md` | CLAUDE.md size caps and links |
+| `ctd-check-changelog` | changelog structure; `--release <ver>` prints a version's notes |
+| `ctd-check-version` | manifests, changelog and tag agree on the version |
+| `ctd-check-imports` | import boundaries from `import-rules.yaml` |
+| `ctd-mise-pin`, `ctd-doctor` | read a tool pin; check a contributor's setup |
+| `ctd-sync-labels` | sync a repository's labels from `labels.json` through `gh` |
+
+Reusable workflows: `secrets.yml`, `actions-lint.yml`, `release-notes.yml` (call them `@v0`). Starting configs for a repository are in `templates/`; the `ctd:repo-bootstrap` skill applies them.
+
 ## Develop
 
 ```sh

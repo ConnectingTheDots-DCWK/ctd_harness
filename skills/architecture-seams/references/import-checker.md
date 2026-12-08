@@ -20,12 +20,14 @@ rules:
     allow_files: ["packages/audio/lib/seam.dart", "packages/audio/test/seam_test.dart"]
 ```
 
+`ctd-check-imports` (harness `bin/`, pre-commit id `ctd-check-imports`) implements this format. It reads `import-rules.{yaml,yml,json}` or `tool/import_rules.*` (`--config` overrides); `layer:` optionally names the importer in messages; `allow_files` takes exact paths, never globs. Package and alias imports are matched by name, relative imports by resolved repo path.
+
 ## Behaviour
 
 - Takes explicit file paths (from a hook) or none (whole tree).
 - Parses import statements per language into package names and resolves relative paths; matches names, not substrings.
-- Prints every violation as `file:line: [rule-name] message (why)` and exits non-zero.
-- A rule that matches no file is an error, so renamed directories cannot silently disable it.
+- Prints every violation as `file:line: [rule-name] <layer> must not import <target> (why)` and exits non-zero.
+- In whole-tree mode a rule that matches no file is an error, so renamed directories cannot silently disable it.
 
 ## Wiring
 

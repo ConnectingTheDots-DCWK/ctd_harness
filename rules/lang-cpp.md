@@ -6,7 +6,7 @@ Applies to C and C++ sources, headers and CMake files.
 - **`.clang-tidy` uses a trimmed allow-list** (`-*`, then `clang-analyzer-*`, `bugprone-*`, `performance-*` and a few `modernize-`, `misc-` and `readability-` checks) with `WarningsAsErrors: '*'`, so every enabled check is one someone acts on.
 - **`HeaderFilterRegex` is limited to the project's own headers**, keeping vendored code out of the report.
 - **clang-tidy runs in CI on one Clang leg**, not on every matrix entry.
-- **Whitespace, line-ending and end-of-file checks run in pre-commit**, backed by `.gitattributes` with `* text=auto eol=lf`.
+- **Whitespace, line-ending and end-of-file checks run in pre-commit**; line endings follow the shared `.gitattributes` baseline (ctd git hook config rule).
 
 ## CMake
 - **`CMakePresets.json` holds one preset per platform and per sanitiser**, so CI and developers run the same configuration.

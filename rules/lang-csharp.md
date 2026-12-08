@@ -13,7 +13,7 @@ Applies to C# sources and MSBuild project files.
 - **`var` is used when the type is apparent from the right-hand side.**
 - **`System` usings come first, and there is no `this.` qualification.**
 - **Namespaces are block-scoped unless the target language version rules it out**, in which case the repo's `.editorconfig` says so.
-- **`.gitattributes` carries `* text=auto eol=lf`**, with binary assets listed explicitly.
+- **Line endings follow the shared `.gitattributes` baseline** (ctd git hook config rule), with binary assets listed explicitly.
 
 ## Quality gates
 - **CI runs `dotnet format --verify-no-changes`**, and the same check runs in pre-commit.

@@ -1,0 +1,29 @@
+# Migrating a repo with its own kit
+
+Do the migration in commits that can be reviewed one at a time: (1) templates added, (2) old kit removed, (3) `scripts/` to `tool/`, (4) workflows, (5) CLAUDE.md.
+
+## Is the old file equivalent?
+
+List what each old script does, then tick it off against the template.
+
+| Old | Replaced by | Check before deleting |
+|---|---|---|
+| `tool/hook.sh` PATH wrapper | the template config's hook entries | the entries still find tools launched from an editor (mise shims on PATH); `GIT_DIR` handling is kept if worktrees are used |
+| `tool/trufflehog/` | the secret-scan hook and `security.yml` | same pinned version in `mise.toml`; the old `exclude.txt` entries are carried over, each with a reason |
+| `mise_pin.sh` | `mise.toml` read by hooks and CI | every pin in the script appears in `mise.toml` |
+| doctor scripts | `ctd-doctor` | any repo-specific check moves into `tool/check.sh` or stays as a script |
+| pre_push scripts | pre-push hooks in the config, scoped by `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF` | build and tests still run on push; skip-with-message when a pin is absent |
+
+If an old script does more, keep that part (smaller), name it in the PR, and do not pretend the replacement covers it.
+
+## Moving scripts/
+
+`git mv scripts tool` (merge into an existing `tool/`); `grep -rn "scripts/" .` over workflows, hooks, docs, package manifests, CLAUDE.md and justfiles; fix each. Executable bits survive `git mv`; check with `git ls-files -s tool`.
+
+## Workflows
+
+Replace a local copy of a secret scan, zizmor, release preflight or similar with a `uses:` call to the org reusable workflow at its major tag. Keep the build matrix and publish step local. Add the PR-triggered test job to public repos if missing.
+
+## CLAUDE.md
+
+Run the `ctd:claude-md-authoring` slimming procedure: delete what `context/core.md` or a rule already says, keep domain facts, commands and gotchas the code does not show.

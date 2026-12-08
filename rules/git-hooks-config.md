@@ -16,7 +16,7 @@ Conventions for local git hook configuration: `.pre-commit-config.yaml`, `tool/h
 
 ## The PATH wrapper
 
-- **Every local hook entry runs through `bash tool/hook.sh <command>`.** Editor-launched git has a minimal PATH, and a missing binary otherwise surfaces as a misleading failure.
+- **Every `language: system` hook entry runs through `bash tool/hook.sh <command>`** (copy `templates/tool/hook.sh`). Editor-launched git has a minimal PATH, and a missing binary otherwise surfaces as a misleading failure. The harness `ctd-*` hooks install their own environment and don't need it.
 - **The wrapper prepends (never replaces) PATH** with version-manager shims and common install dirs (mise, fvm, cargo, node, pnpm, volta, brew, scanner).
 - **The wrapper unsets `GIT_DIR` and `GIT_INDEX_FILE`.** Worktree and submodule commits pass both, and tools then read the wrong repository.
 - **A tool missing from PATH fails with an install hint**; the secret scan never silently skips.
@@ -46,8 +46,8 @@ Conventions for local git hook configuration: `.pre-commit-config.yaml`, `tool/h
 
 ## .gitattributes and LFS
 
-- **`eol=lf` is set for shell scripts, YAML and other files that must keep LF on Windows checkouts**; a global `text=auto` is avoided because it rewrites byte-compared files.
-- **Byte-compared files (fixtures, generated headers, frozen legal documents) are `-text`** so checkouts never convert line endings.
+- **`.gitattributes` starts from `* text=auto eol=lf`,** so Windows checkouts match CI, plus explicit `eol=lf` for scripts and YAML and `eol=crlf` for `.bat`/`.cmd`; this is the one baseline for every language (template: `templates/.gitattributes`).
+- **Byte-compared files (fixtures, generated headers, frozen legal documents) are `-text`,** because `text=auto` would otherwise convert them on checkout.
 - **Binary files are marked `binary`** (or `-diff -merge`) explicitly.
 - **LFS tracks media under specific paths or extensions, never a bare `*.png`.** Build and test inputs stay plain blobs.
 - **A comment at the top of `.gitattributes` says why each LFS pattern exists.**
