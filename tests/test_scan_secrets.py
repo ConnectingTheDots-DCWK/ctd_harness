@@ -39,16 +39,16 @@ class ScanSecrets(unittest.TestCase):
         self.bin.mkdir()
         (self.bin / "stub.py").write_text(STUB, encoding="utf-8")
         if os.name == "nt":
-            (self.bin / "trufflehog.cmd").write_text(f'@"{sys.executable}" "%~dp0stub.py" %*\n')
+            (self.bin / "trufflehog.cmd").write_text(f'@"{sys.executable}" "%~dp0stub.py" %*\n', encoding="utf-8")
         else:
             exe = self.bin / "trufflehog"
-            exe.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{self.bin}/stub.py" "$@"\n')
+            exe.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{self.bin}/stub.py" "$@"\n', encoding="utf-8")
             exe.chmod(0o755)
         self.log = self.tmp / "log.txt"
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
         git(self.repo, "init", "-q")
-        (self.repo / "a.txt").write_text("a")
+        (self.repo / "a.txt").write_text("a", encoding="utf-8")
         git(self.repo, "add", "a.txt")
         git(self.repo, "commit", "-qm", "first")
         self.env = {"PATH": str(self.bin) + os.pathsep + os.environ["PATH"], "STUB_LOG": str(self.log)}
@@ -64,16 +64,16 @@ class ScanSecrets(unittest.TestCase):
             os.chdir(cwd)
 
     def test_staged_scans_index_content_and_applies_excludes(self):
-        (self.repo / "new.txt").write_text("staged")
-        (self.repo / "Cargo.lock").write_text("lock")
+        (self.repo / "new.txt").write_text("staged", encoding="utf-8")
+        (self.repo / "Cargo.lock").write_text("lock", encoding="utf-8")
         (self.repo / "tool" / "trufflehog").mkdir(parents=True)
-        (self.repo / "tool" / "trufflehog" / "exclude.txt").write_text("# why\n^skipme/\n")
+        (self.repo / "tool" / "trufflehog" / "exclude.txt").write_text("# why\n^skipme/\n", encoding="utf-8")
         (self.repo / "skipme").mkdir()
-        (self.repo / "skipme" / "x.txt").write_text("x")
+        (self.repo / "skipme" / "x.txt").write_text("x", encoding="utf-8")
         git(self.repo, "add", "-A")
-        (self.repo / "new.txt").write_text("changed after staging")  # unstaged edit
+        (self.repo / "new.txt").write_text("changed after staging", encoding="utf-8")  # unstaged edit
         self.assertEqual(self.run_scan("--staged"), 0)
-        listed = self.log.read_text().splitlines()
+        listed = self.log.read_text(encoding="utf-8").splitlines()
         self.assertIn("new.txt", listed)
         self.assertNotIn("Cargo.lock", listed)
         self.assertNotIn("skipme/x.txt", listed)
@@ -85,11 +85,11 @@ class ScanSecrets(unittest.TestCase):
 
     def test_since_and_all_modes(self):
         self.assertEqual(self.run_scan("--since", "HEAD"), 0)
-        line = self.log.read_text()
+        line = self.log.read_text(encoding="utf-8")
         self.assertIn("--since-commit HEAD", line)
         self.assertIn("--exclude-paths=", line)
         self.assertEqual(self.run_scan("--all"), 0)
-        self.assertNotIn("--since-commit", self.log.read_text())
+        self.assertNotIn("--since-commit", self.log.read_text(encoding="utf-8"))
 
     def test_bad_ref_is_an_error(self):
         self.assertEqual(self.run_scan("--since", "no-such-ref"), 2)

@@ -28,7 +28,7 @@ def digest(root: Path) -> str:
 
 
 def load(path: Path) -> dict:
-    return json.loads(path.read_text()) if path.exists() else {}
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def main() -> int:
@@ -63,7 +63,7 @@ def main() -> int:
     entry["digest"] = now
     entry.setdefault("frozen", False)
     data[name] = entry
-    a.contracts.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    a.contracts.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 0
 
 

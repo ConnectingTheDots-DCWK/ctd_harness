@@ -19,10 +19,10 @@ def make_project(tmp: Path, remote: str | None = "git@github.com:ConnectingTheDo
     cfg = "[core]\n\tbare = false\n"
     if remote:
         cfg += f'[remote "origin"]\n\turl = {remote}\n'
-    (proj / ".git" / "config").write_text(cfg)
+    (proj / ".git" / "config").write_text(cfg, encoding="utf-8")
     if settings is not None:
         (proj / ".claude").mkdir()
-        (proj / ".claude" / "settings.json").write_text(settings)
+        (proj / ".claude" / "settings.json").write_text(settings, encoding="utf-8")
     return proj
 
 
@@ -88,20 +88,20 @@ class PostToolUse(HookRunner):
         self.assertIsNone(self.read("notes.txt"))
 
     def test_several_rules_at_once(self):
-        (self.proj / "pubspec.yaml").write_text("dependencies:\n  flutter:\n    sdk: flutter\n")
+        (self.proj / "pubspec.yaml").write_text("dependencies:\n  flutter:\n    sdk: flutter\n", encoding="utf-8")
         ctx = self.context(self.read("test/a_test.dart"))
         for rule in ("lang-dart", "lang-flutter", "testing"):
             self.assertIn(f"[ctd:{rule}]", ctx)
 
     def test_every_rule_fits_one_output(self):
-        for rule in json.loads((ROOT / "rules" / "index.json").read_text())["rules"]:
-            self.assertLess(len((ROOT / "rules" / rule["file"]).read_text()), 9000, rule["id"])
+        for rule in json.loads((ROOT / "rules" / "index.json").read_text(encoding="utf-8"))["rules"]:
+            self.assertLess(len((ROOT / "rules" / rule["file"]).read_text(encoding="utf-8")), 9000, rule["id"])
 
     def test_flutter_rule_needs_flutter_pubspec(self):
         (self.proj / "pure").mkdir()
-        (self.proj / "pure" / "pubspec.yaml").write_text("name: pure\n")
+        (self.proj / "pure" / "pubspec.yaml").write_text("name: pure\n", encoding="utf-8")
         (self.proj / "app" / "lib").mkdir(parents=True)
-        (self.proj / "app" / "pubspec.yaml").write_text("dependencies:\n  flutter:\n    sdk: flutter\n")
+        (self.proj / "app" / "pubspec.yaml").write_text("dependencies:\n  flutter:\n    sdk: flutter\n", encoding="utf-8")
         self.assertNotIn("[ctd:lang-flutter]", self.context(self.read("pure/lib/a.dart")))
         self.assertIn("[ctd:lang-flutter]", self.context(self.read("app/lib/main.dart")))
 
@@ -129,7 +129,7 @@ class Guard(HookRunner):
         self.assertIsNotNone(self.bash('git status\ngit commit -m "nope"'))
 
     def test_commit_message_file(self):
-        (self.proj / "msg.txt").write_text("bad subject\n")
+        (self.proj / "msg.txt").write_text("bad subject\n", encoding="utf-8")
         self.assertIsNotNone(self.bash("git commit -F msg.txt"))
 
     def test_branches(self):
@@ -147,7 +147,7 @@ class Guard(HookRunner):
 
     def test_rm_dart_build_dirs(self):
         (self.proj / "pkg").mkdir()
-        (self.proj / "pkg" / "pubspec.yaml").write_text("name: pkg\n")
+        (self.proj / "pkg" / "pubspec.yaml").write_text("name: pkg\n", encoding="utf-8")
         self.assertIsNotNone(self.bash("cd pkg && rm -rf build"))
         self.assertIsNotNone(self.bash("rm -rf pkg/build/"))
         self.assertIsNotNone(self.bash("rm -r -f pkg/.dart_tool"))

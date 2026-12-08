@@ -43,7 +43,7 @@ class PrePush(unittest.TestCase):
     def write(self, rel, text="x"):
         p = self.repo / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8")
 
     def commit(self, msg):
         git(self.repo, "add", "-A")
@@ -52,7 +52,7 @@ class PrePush(unittest.TestCase):
     def config(self, steps):
         path = self.repo / "tool" / "pre_push.json"
         path.parent.mkdir(exist_ok=True)
-        path.write_text(json.dumps({"steps": steps}))
+        path.write_text(json.dumps({"steps": steps}), encoding="utf-8")
         return path
 
     def push(self, *argv, stdin_lines=(), env=None):
@@ -68,7 +68,7 @@ class PrePush(unittest.TestCase):
 
     def ran(self):
         f = self.repo / "ran.txt"
-        return f.read_text().split() if f.exists() else []
+        return f.read_text(encoding="utf-8").split() if f.exists() else []
 
     def steps(self):
         return [

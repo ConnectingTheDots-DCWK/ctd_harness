@@ -38,12 +38,12 @@ class Doctor(unittest.TestCase):
     def test_hooks_reported_missing_then_present(self):
         import subprocess
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-        (self.root / ".pre-commit-config.yaml").write_text(CONFIG)
+        (self.root / ".pre-commit-config.yaml").write_text(CONFIG, encoding="utf-8")
         results = doc.check_hooks(self.root)
         self.assertEqual(len(results), 3)
         self.assertFalse(any(ok for ok, _t, _f in results))
         hooks = self.root / ".git" / "hooks"
-        (hooks / "pre-commit").write_text("#!/bin/sh\n# pre-commit stub\n")
+        (hooks / "pre-commit").write_text("#!/bin/sh\n# pre-commit stub\n", encoding="utf-8")
         by_text = {t: ok for ok, t, _f in doc.check_hooks(self.root)}
         self.assertTrue(by_text["git pre-commit hook installed"])
         self.assertFalse(by_text["git pre-push hook installed"])
@@ -52,9 +52,9 @@ class Doctor(unittest.TestCase):
         self.assertFalse(doc.check_claude(self.root)[0][0])
         settings = self.root / ".claude"
         settings.mkdir()
-        (settings / "settings.json").write_text(json.dumps({"enabledPlugins": {doc.PLUGIN: True}}))
+        (settings / "settings.json").write_text(json.dumps({"enabledPlugins": {doc.PLUGIN: True}}), encoding="utf-8")
         self.assertTrue(doc.check_claude(self.root)[0][0])
-        (settings / "settings.json").write_text(json.dumps({"enabledPlugins": {doc.PLUGIN: False}}))
+        (settings / "settings.json").write_text(json.dumps({"enabledPlugins": {doc.PLUGIN: False}}), encoding="utf-8")
         self.assertFalse(doc.check_claude(self.root)[0][0])
 
     def test_version_matching(self):

@@ -30,7 +30,7 @@ rows.append(("always-on", "context/core.md", n))
 if n > LIMIT_TEXT:
     errors.append(f"context/core.md is {n} chars (limit {LIMIT_TEXT})")
 
-index = json.loads((ROOT / "rules" / "index.json").read_text())["rules"]
+index = json.loads((ROOT / "rules" / "index.json").read_text(encoding="utf-8"))["rules"]
 ids = [r["id"] for r in index]
 if len(ids) != len(set(ids)):
     errors.append("rules/index.json has duplicate ids")

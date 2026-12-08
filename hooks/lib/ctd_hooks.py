@@ -46,17 +46,17 @@ def _git_config(start: Path) -> str:
         dot = d / ".git"
         if dot.is_dir():
             cfg = dot / "config"
-            return cfg.read_text(errors="replace") if cfg.is_file() else ""
+            return cfg.read_text(encoding="utf-8", errors="replace") if cfg.is_file() else ""
         if dot.is_file():
-            m = re.match(r"gitdir:\s*(.+)", dot.read_text(errors="replace").strip())
+            m = re.match(r"gitdir:\s*(.+)", dot.read_text(encoding="utf-8", errors="replace").strip())
             if not m:
                 return ""
             gitdir = (d / m.group(1)).resolve()
             common = gitdir / "commondir"
             if common.is_file():
-                gitdir = (gitdir / common.read_text().strip()).resolve()
+                gitdir = (gitdir / common.read_text(encoding="utf-8").strip()).resolve()
             cfg = gitdir / "config"
-            return cfg.read_text(errors="replace") if cfg.is_file() else ""
+            return cfg.read_text(encoding="utf-8", errors="replace") if cfg.is_file() else ""
     return ""
 
 
@@ -69,7 +69,7 @@ def is_active(project: Path) -> bool:
         return True
     settings = project / ".claude" / "settings.json"
     try:
-        return PLUGIN_ID in settings.read_text(errors="replace")
+        return PLUGIN_ID in settings.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
 
@@ -133,14 +133,14 @@ def session_start(event: dict) -> None:
         return
     core = PLUGIN_ROOT / "context" / "core.md"
     if core.is_file():
-        _emit_context("SessionStart", core.read_text()[:MAX_CONTEXT])
+        _emit_context("SessionStart", core.read_text(encoding="utf-8")[:MAX_CONTEXT])
 
 
 # ---------------------------------------------------------------- post-tool-use
 
 def load_index() -> list[dict]:
     try:
-        return json.loads((PLUGIN_ROOT / "rules" / "index.json").read_text())["rules"]
+        return json.loads((PLUGIN_ROOT / "rules" / "index.json").read_text(encoding="utf-8"))["rules"]
     except (OSError, ValueError, KeyError):
         return []
 
@@ -165,7 +165,7 @@ def _when_holds(when: dict | None, path: str, project: Path) -> bool:
         candidate = d / when["nearest"]
         if candidate.is_file():
             try:
-                return when["contains"] in candidate.read_text(errors="replace")
+                return when["contains"] in candidate.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 return False
         if d == root:
@@ -199,7 +199,7 @@ def post_tool_use(event: dict, slot: int = 0) -> None:
         if marker.exists():
             continue
         try:
-            body = (PLUGIN_ROOT / "rules" / rule["file"]).read_text().strip()
+            body = (PLUGIN_ROOT / "rules" / rule["file"]).read_text(encoding="utf-8").strip()
         except OSError:
             continue
         block = (f"[ctd:{rule['id']}] ConnectingTheDots conventions for {', '.join(rule['globs'])} "
@@ -294,7 +294,7 @@ def _commit_message(args: list[str], cwd: Path) -> str | None:
             return args[i + 1]
         if a in ("-F", "--file") and i + 1 < len(args) and args[i + 1] != "-":
             try:
-                return (cwd / args[i + 1]).read_text()
+                return (cwd / args[i + 1]).read_text(encoding="utf-8")
             except OSError:
                 return None
         i += 1
