@@ -7,7 +7,7 @@ description: Labels, issue forms and PR templates for ConnectingTheDots repos. U
 
 ## What the org gives every repo
 
-The org `.github` repository holds defaults that GitHub applies to **every repository that has none of its own**: `ISSUE_TEMPLATE/` (bug and feature forms, blank issues off), `pull_request_template.md`, `SECURITY.md`, `CONTRIBUTING.md`. A new repo adds none of these. Do not copy them "to be safe": a copy drifts.
+The org `.github` repository holds defaults that GitHub applies to **every repository that has none of its own**: `.github/ISSUE_TEMPLATE/` (bug and feature forms, blank issues off), `pull_request_template.md`, `SECURITY.md`, `CONTRIBUTING.md`. A new repo adds none of these. Do not copy them "to be safe": a copy drifts.
 
 Inheritance is per file: a repo's own `ISSUE_TEMPLATE/` folder replaces the org's forms entirely (all of them, `config.yml` included), and its own `pull_request_template.md` replaces the org's. GitHub has no inheritance for labels, workflows or rulesets.
 
