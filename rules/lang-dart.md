@@ -18,7 +18,7 @@ Conventions for Dart code, `pubspec.yaml` and `analysis_options.yaml`, Flutter o
 
 ## Package boundaries
 
-- **Pure-Dart packages never import `package:flutter`.** A seam check (pubspec closure must not contain Flutter) holds this in CI; tests then run under `dart test`.
+- **Pure-Dart packages never import `package:flutter`.** A seam check (pubspec closure must not contain Flutter) holds this in CI; tests then run under `dart test`. It greps only the `- <package>` lines of `dart pub deps --style=list`: Flutter's Dart prints a `Flutter SDK` banner, under fvm and in CI alike.
 - **Pure Dart uses `package:meta` (`@immutable`), never `flutter/foundation` (it pulls `dart:ui`), and plain callbacks instead of `ChangeNotifier`.** `meta` is never constrained above the version Flutter pins.
 - **Native code is built through build hooks (`hook/build.dart`, `@Native`), not Flutter plugin machinery.**
 - **Hooks always build from source; after editing the native crate, `.dart_tool/hooks_runner` is cleared (package and app) before a test result is trusted.** A `native:clean` Melos script is the enforcement.

@@ -27,3 +27,11 @@ Replace a local copy of a secret scan, zizmor, release preflight or similar with
 ## CLAUDE.md
 
 Run the `ctd:claude-md-authoring` slimming procedure: delete what `context/core.md` or a rule already says, keep domain facts, commands and gotchas the code does not show.
+
+## Lessons from the pilot
+
+- **A hook entry's environment guard becomes `bash tool/hook.sh <command>`;** keep the guard's reason as one comment line in the config, the story moves to hook.sh.
+- **`tool/check.sh` must work both ways:** pinned tool locally (`fvm dart`, mise), the CI-installed one when `CI` is set. Run it once with `CI=1` before pushing.
+- **New lints in the language template can surface findings;** fix a handful in the PR (own commit), otherwise keep the lint off with a dated TODO and say so in the PR.
+- **Dependabot `labels:` must name labels the repo has;** leave them out to get Dependabot's defaults.
+- **Sharding CLAUDE.md moves text, it does not rewrite it:** sections go verbatim into module files with the module header; only what the conventions already say is dropped, and the PR lists it.
