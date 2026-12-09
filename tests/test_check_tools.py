@@ -46,6 +46,15 @@ class LintClaudeMd(Tmp):
         self.write("CLAUDE.md", "# Repo\n\nSee [a](a/b.py) and `a/b.py`.\n")
         self.assertEqual(run(lint.main, [], self.root)[0], 0)
 
+    def test_backticked_names_and_path_tails(self):
+        self.write("lib/src/text/counts.dart", "")
+        self.write("CLAUDE.md", "`assertions.dart`, `Speed.nativeScripts` and `src/text/counts.dart` are fine; "
+                                "`src/gone/x.dart` is not.\n")
+        out = run(lint.main, [], self.root)[1]
+        self.assertIn("path does not exist: src/gone/x.dart", out)
+        for ok in ("assertions.dart", "nativeScripts", "src/text/counts.dart"):
+            self.assertNotIn(f"exist: {ok}", out)
+
     def test_caps_by_kind(self):
         self.write("CLAUDE.md", "- x\n" * 101)
         self.write("mod/CLAUDE.md", "- x\n" * 150)
@@ -193,10 +202,15 @@ class CheckChangelog(Tmp):
 
     def test_findings(self):
         _, out, _ = self.check(
-            "## 1.0.0\n\n### Stuff\n- a\n- b\n  c\n  d\n- #12\n\n### Added\n\n## 1.1.0\n- orphan\n\n## v2.0\n")
-        for needle in ("missing `## Unreleased`", "unknown group `### Stuff`", "entry is 3 lines", "only a PR",
-                       "empty group `### Added`", "is not older than 1.0.0", "entry outside a group", "is not `## Unreleased`"):
+            "## Unreleased\n\n### Stuff\n- a\n- b\n  c\n  d\n- #12\n\n### Added\n\n## 1.0.0\n\n## 1.1.0\n- orphan\n\n## v2.0\n")
+        for needle in ("unknown group `### Stuff`", "entry is 3 lines", "only a PR",
+                       "empty group `### Added`", "is not older than 1.0.0", "is not `## Unreleased`"):
             self.assertIn(needle, out)
+
+    def test_released_history_is_not_linted(self):
+        prose = "# Changelog\n\n## 1.0.0\n\nA paragraph of prose.\n\n- a\n  long\n  entry\n\n## 0.9.0\n"
+        self.assertEqual(self.check(prose)[0], 0, self.check(prose)[1])
+        self.assertIn("entry outside a group", self.check("## Unreleased\n- orphan\n\n## 1.0.0\n")[1])
 
     def test_unreleased_first(self):
         self.assertIn("must be the first", self.check("## 1.0.0\n\n## Unreleased\n")[1])

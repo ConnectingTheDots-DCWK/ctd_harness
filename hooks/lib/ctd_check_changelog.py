@@ -1,13 +1,14 @@
 """ctd-check-changelog [--release VERSION] [FILE]: Keep a Changelog structure (rules/changelog.md).
 
 Default (FILE defaults to CHANGELOG.md) checks:
-  - `## Unreleased` exists and comes first;
+  - `## Unreleased`, when present, comes first (a release renames it, so it may be absent);
   - release headings are `## <MAJOR.MINOR.PATCH>[-rc.N|-prev.N]`, optionally ` - YYYY-MM-DD` or
     ` (YYYY-MM-DD)`, written without a leading `v`, in strictly descending order;
   - `###` headings are Added, Changed, Deprecated, Removed, Fixed or Security, once per section,
     never empty; bullets sit under a group;
-  - an entry (bullet plus its continuation lines) is at most two lines, carries no emoji and is
-    not just a PR or issue number.
+  - in `## Unreleased` only, an entry (bullet plus its continuation lines) is at most two lines,
+    carries no emoji and is not just a PR or issue number. Released sections are history: only
+    their headings are checked, so adopting the rule never means rewriting old notes.
 
 `--release VERSION` instead asserts that a section for that version exists and has content,
 and prints its body (without the heading) to stdout, for the GitHub release notes.
@@ -20,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 
-from conventions import _is_emoji
+from conventions import contains_emoji
 
 GROUPS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 MAX_ENTRY_LINES = 2
@@ -60,14 +61,12 @@ def sections(lines: list[str]) -> list[tuple[int, str, list[int]]]:
 def check(lines: list[str]) -> list[tuple[int, str]]:
     out: list[tuple[int, str]] = []
     secs = sections(lines)
-    if not any(h.strip() == "## Unreleased" for _, h, _ in secs):
-        out.append((1, "missing `## Unreleased` section"))
-    elif secs[0][1].strip() != "## Unreleased":
+    if any(h.strip() == "## Unreleased" for _, h, _ in secs) and secs[0][1].strip() != "## Unreleased":
         out.append((secs[0][0], "`## Unreleased` must be the first section"))
     prev_key, prev_ver = None, None
     for ln, head, body in secs:
         if head.strip() == "## Unreleased":
-            pass
+            out.extend(check_body(lines, body))
         else:
             m = _RELEASE.match(head)
             if not m:
@@ -77,7 +76,6 @@ def check(lines: list[str]) -> list[tuple[int, str]]:
                 if prev_key is not None and key >= prev_key:
                     out.append((ln, f"{heading_version(head)} is not older than {prev_ver} above it"))
                 prev_key, prev_ver = key, heading_version(head)
-        out.extend(check_body(lines, body))
     return out
 
 
@@ -96,7 +94,7 @@ def check_body(lines: list[str], body: list[int]) -> list[tuple[int, str]]:
             out.append((entry[0], f"entry is {len(entry)} lines, at most {MAX_ENTRY_LINES}"))
         if _ONLY_NUMBER.match(re.sub(r"^[-*+]\s+", "", text)):
             out.append((entry[0], "entry is only a PR or issue number; say what changed"))
-        if any(_is_emoji(c) for c in text):
+        if contains_emoji(text):
             out.append((entry[0], "emoji in a changelog entry"))
         entry.clear()
 

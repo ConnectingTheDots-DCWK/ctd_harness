@@ -46,6 +46,27 @@ def _is_emoji(ch: str) -> bool:
     )
 
 
+# Symbols that render as emoji without U+FE0F (Emoji_Presentation outside the pictograph planes).
+_EMOJI_PRESENTATION = {0x231A, 0x231B, 0x23E9, 0x23EA, 0x23EB, 0x23EC, 0x23F0, 0x23F3, 0x25FD, 0x25FE,
+                       0x2614, 0x2615, 0x267F, 0x2693, 0x26A1, 0x26AA, 0x26AB, 0x26BD, 0x26BE, 0x26C4,
+                       0x26C5, 0x26CE, 0x26D4, 0x26EA, 0x26F2, 0x26F3, 0x26F5, 0x26FA, 0x26FD, 0x2705,
+                       0x270A, 0x270B, 0x2728, 0x274C, 0x274E, 0x2753, 0x2754, 0x2755, 0x2757, 0x2795,
+                       0x2796, 0x2797, 0x27B0, 0x27BF, 0x2B1B, 0x2B1C, 0x2B50, 0x2B55}
+
+
+def contains_emoji(text: str) -> bool:
+    """Strict test for prose: pictographs, emoji-presentation symbols, or a symbol followed by
+    U+FE0F. Arrows, (c), box drawing and other plain symbols are not emoji here, unlike in a
+    commit subject, where any symbol in the emoji blocks counts."""
+    for i, ch in enumerate(text):
+        cp = ord(ch)
+        if 0x1F000 <= cp <= 0x1FAFF or cp in _EMOJI_PRESENTATION:
+            return True
+        if cp == 0xFE0F and i and not text[i - 1].isalnum():
+            return True
+    return False
+
+
 def _strip_emoji(text: str) -> str | None:
     """Return the text after one leading emoji (with its modifiers), or None."""
     if not text or not _is_emoji(text[0]):

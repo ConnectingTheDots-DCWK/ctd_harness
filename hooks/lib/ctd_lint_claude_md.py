@@ -16,10 +16,11 @@ Output `file:line: message`; exit 1 when anything is reported, 2 on usage errors
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-from conventions import _is_emoji
+from conventions import contains_emoji
 
 CAPS = {"root": (100, 5120), "module": (150, 8192), "package": (80, 4096)}
 SKIP_DIRS = {".git", "node_modules", "build", "dist", "target", ".dart_tool", "__pycache__",
@@ -78,6 +79,22 @@ def _resolve(target: str, base: Path, root: Path) -> bool:
     return any(c.exists() for c in cands)
 
 
+_TRACKED: dict[Path, list[str]] = {}
+
+
+def _tail_exists(target: str, root: Path) -> bool:
+    if root not in _TRACKED:
+        try:
+            out = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True,
+                                 encoding="utf-8", check=True).stdout
+            _TRACKED[root] = [("/" + f) for f in out.splitlines()]
+        except (OSError, subprocess.CalledProcessError):
+            _TRACKED[root] = [("/" + p.relative_to(root).as_posix()) for p in root.rglob("*")
+                              if ".git" not in p.parts]
+    tail = "/" + target.strip("./").rstrip("/")
+    return any(f.endswith(tail) or ("/" + f.strip("/") + "/").find(tail + "/") >= 0 for f in _TRACKED[root])
+
+
 def lint(path: Path, root: Path) -> list[tuple[int, str]]:
     data = path.read_bytes()
     text = data.decode("utf-8", errors="replace")
@@ -118,7 +135,10 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
                 out.append((n, f"link target does not exist: {t}"))
         for m in _TICK.finditer(line):
             t = m.group(1)
-            if _PATH.match(t) and not _resolve(t, base, root):
+            # A backticked token is only taken for a path when it has a directory part, and it
+            # resolves if it is relative to the file or the root, or is the tail of a tracked path
+            # (`src/x.dart` written inside lib/). Bare names and dotted identifiers are too often code.
+            if "/" in t.rstrip("/") and _PATH.match(t) and not _resolve(t, base, root) and not _tail_exists(t, root):
                 out.append((n, f"path does not exist: {t}"))
         prose = _TICK.sub("", line)
         for rx, msg in _HISTORY:
@@ -126,7 +146,7 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
                 out.append((n, msg))
         if _BARE_ISSUE.search(prose):
             out.append((n, "bare issue number is ambiguous; write org/repo#123"))
-        if any(_is_emoji(c) for c in line):
+        if contains_emoji(line):
             out.append((n, "emoji in an agent document"))
     flush(len(lines))
     return sorted(out)

@@ -79,3 +79,12 @@ class Globs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProseEmoji(unittest.TestCase):
+    def test_strict(self):
+        from conventions import contains_emoji
+        for yes in ("done ✅", "fast ⚡", "up ⬆️", "a 🎉 b", "warn ⚠️"):
+            self.assertTrue(contains_emoji(yes), yes)
+        for no in ("Actions → publish", "© 2026", "a ≤ b", "└── lib", "plain"):
+            self.assertFalse(contains_emoji(no), no)
