@@ -1,6 +1,6 @@
 # Hooks other repos use through pre-commit:
 #   - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
-#     rev: v0.1.1
+#     rev: v0.1.2
 #     hooks: [{id: ctd-commit-msg}, {id: ctd-branch-name}]
 - id: ctd-commit-msg
   name: commit message follows Conventional Commits with an emoji
