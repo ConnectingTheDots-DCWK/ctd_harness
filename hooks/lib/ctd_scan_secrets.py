@@ -58,17 +58,18 @@ def load_excludes(root: Path) -> list[str]:
 def tool_env() -> dict[str, str]:
     """Environment for git and trufflehog: PATH widened, GIT_* of a hook run removed.
 
-    Git started from a desktop editor has a minimal PATH, so mise shims and the usual
-    install directories are appended. GIT_DIR and GIT_INDEX_FILE would point tools at the
+    Git started from a desktop editor has a minimal PATH, so mise shims go first (the
+    mise.toml pin wins over a system copy) and the usual install directories are appended. GIT_DIR and GIT_INDEX_FILE would point tools at the
     wrong repository from a worktree or submodule commit.
     """
     env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_INDEX_FILE")}
     home = Path.home()
     data = env.get("MISE_DATA_DIR") or str(Path(env.get("XDG_DATA_HOME") or home / ".local" / "share") / "mise")
-    extra = [Path(data) / "shims", home / ".local" / "bin", Path("/usr/local/bin"),
-             Path("/opt/homebrew/bin"), home / "go" / "bin"]
+    shims = Path(data) / "shims"
+    extra = [home / ".local" / "bin", Path("/usr/local/bin"), Path("/opt/homebrew/bin"), home / "go" / "bin"]
     present = [str(d) for d in extra if d.is_dir()]
-    env["PATH"] = os.pathsep.join([env.get("PATH", ""), *present])
+    first = [str(shims)] if shims.is_dir() else []
+    env["PATH"] = os.pathsep.join([*first, env.get("PATH", ""), *present])
     return env
 
 

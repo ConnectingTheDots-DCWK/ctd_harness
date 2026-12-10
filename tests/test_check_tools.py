@@ -78,6 +78,11 @@ class LintClaudeMd(Tmp):
         self.assertIn("path does not exist: src/gone.py", out)
         self.assertEqual(out.count("\n"), 2)
 
+    def test_ordered_list_items_are_not_paragraphs(self):
+        long = " ".join(["word"] * 120)
+        self.write("CLAUDE.md", f"1. {long}\n2. {long}\n")
+        self.assertNotIn("paragraph has", run(lint.main, [], self.root)[1])
+
     def test_paths_outside_the_repository(self):
         self.write("CLAUDE.md", "<!-- ctd-external-paths: apps/ packages/ -->\n"
                    "`../site/x.ts` [s](../site/y.md) `apps/app/lib/main.dart` `packages/p/a.dart` `src/gone.py`\n"
@@ -279,6 +284,16 @@ class CheckVersion(Tmp):
         self.assertEqual(run(cv.main, ["--tag", "v1.2.4"], self.root)[0], 1)
         self.assertEqual(run(cv.main, ["--tag", "x-v1.2.3"], self.root)[0], 1)
         self.assertEqual(run(cv.main, ["--tag", "latest"], self.root)[0], 1)
+
+    def test_workspace_root_without_version_checks_its_units(self):
+        self.write("package.json", '{"private": true}')
+        self.unit("packages/a")
+        self.unit("packages/b", version="2.0.0", changelog="2.0.0")
+        self.assertEqual(run(cv.main, [], self.root)[0], 0)
+        self.unit("packages/b", version="2.0.1", changelog="2.0.0")
+        code, out, _ = run(cv.main, [], self.root)
+        self.assertEqual(code, 1)
+        self.assertIn("2.0.1", out)
 
     def test_monorepo_units(self):
         self.unit("packages/a")

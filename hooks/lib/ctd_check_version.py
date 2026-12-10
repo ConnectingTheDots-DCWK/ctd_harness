@@ -145,7 +145,15 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"ctd-check-version: bad argument {a!r}", file=sys.stderr)
             return 2
-    units = units or ["."]
+    if not units:
+        units = ["."]
+        if tag_s is None and check_unit(Path("."), None, component or "", use_changelog) is None:
+            # A workspace root without a version of its own (a pnpm or Cargo workspace, a
+            # monorepo): check each directory that holds a CHANGELOG.md and a versioned manifest.
+            found = sorted({str(p.parent) for p in Path(".").glob("**/CHANGELOG.md")
+                            if not {"node_modules", ".git", "build", "target", "dist"}.intersection(p.parts)
+                            and check_unit(p.parent, None, p.parent.name, use_changelog) is not None})
+            units = found or units
     tag = None
     if tag_s is not None:
         tag = _TAG.match(re.sub(r"^refs/tags/", "", tag_s))

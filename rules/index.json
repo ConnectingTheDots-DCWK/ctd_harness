@@ -4,7 +4,7 @@
     { "id": "lang-flutter", "file": "lang-flutter.md", "globs": ["**/*.dart", "**/pubspec.yaml"],
       "when": { "nearest": "pubspec.yaml", "contains": "sdk: flutter" } },
     { "id": "lang-rust", "file": "lang-rust.md", "globs": ["**/*.rs", "**/Cargo.toml", "**/rust-toolchain.toml", "**/.cargo/config.toml"] },
-    { "id": "lang-web-ts", "file": "lang-web-ts.md", "globs": ["**/*.{ts,tsx,js,jsx,mjs,cjs,astro,mdx,css}", "**/package.json", "**/biome.json", "**/tsconfig*.json"] },
+    { "id": "lang-web-ts", "file": "lang-web-ts.md", "globs": ["**/*.{ts,tsx,js,jsx,mjs,cjs,astro,mdx,css}", "**/package.json", "**/biome.json", "**/biome.jsonc", "**/tsconfig*.json"] },
     { "id": "lang-csharp", "file": "lang-csharp.md", "globs": ["**/*.{cs,csproj,props,targets,sln}"] },
     { "id": "lang-cpp", "file": "lang-cpp.md", "globs": ["**/*.{c,h,cc,cpp,cxx,hpp,hh}", "**/CMakeLists.txt", "**/*.cmake"] },
     { "id": "lang-python", "file": "lang-python.md", "globs": ["**/*.py", "**/pyproject.toml"] },

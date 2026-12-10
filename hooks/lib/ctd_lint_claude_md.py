@@ -140,7 +140,7 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
 
     def flush(end: int) -> None:
         words = sum(len(x.split()) for x in para)
-        if words > MAX_PARAGRAPH_WORDS and not para[0].lstrip().startswith(("|", "-", "*", "#", ">")):
+        if words > MAX_PARAGRAPH_WORDS and not re.match(r"\s*(?:[|\-*#>]|\d+[.)]\s)", para[0]):
             out.append((para_start, f"paragraph has {words} words, the rule allows about 80"))
         para.clear()
 

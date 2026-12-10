@@ -21,6 +21,13 @@ repos:
       - id: check-added-large-files
         args: ['--maxkb=1024']   # more than this is a decision: LFS or a download step
 
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        # Lockfiles and generated code hold no prose; add the repo's own to this list.
+        exclude: (^|/)(pnpm-lock\.yaml|package-lock\.json|Cargo\.lock|pubspec\.lock|uv\.lock)$
+
   - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
     rev: v0.1.2   # keep current with `pre-commit autoupdate`
     hooks:

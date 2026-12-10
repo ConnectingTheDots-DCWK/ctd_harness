@@ -1,3 +1,4 @@
+// JSONC so that every rule turned off can say why, as the web rule asks.
 {
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   "files": {
@@ -17,6 +18,10 @@
     "indentStyle": "space",
     "indentWidth": 2,
     "lineWidth": 100
+  },
+  "css": {
+    // Tailwind 4 directives (@theme, @apply, @utility) otherwise fail to parse.
+    "parser": { "tailwindDirectives": true }
   },
   "javascript": {
     "formatter": { "quoteStyle": "single", "semicolons": "always" }
