@@ -132,6 +132,12 @@ class PrePush(unittest.TestCase):
         self.config([{"name": "x", "run": "not-a-list"}])
         self.assertEqual(self.push("--all"), 2)
 
+    def test_no_default_config_is_a_no_op(self):
+        self.assertEqual(self.push("--all"), 0)
+
+    def test_missing_explicit_config_is_exit_two(self):
+        self.assertEqual(self.push("--all", "--config", str(self.repo / "nope.json")), 2)
+
     def test_missing_command_fails(self):
         self.config([{"name": "ghost", "run": ["definitely-not-a-command-xyz"]}])
         self.assertEqual(self.push("--all"), 1)

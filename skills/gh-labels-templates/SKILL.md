@@ -13,7 +13,7 @@ Inheritance is per file: a repo's own `ISSUE_TEMPLATE/` folder replaces the org'
 
 ## When a repo needs its own
 
-- **Issue form:** the repo has inputs the generic form cannot ask (a platform matrix, a corpus, a version of a dependency), or extra kinds (research, release checklist). Copy the org's `bug.yml`, `feature.yml` and `config.yml` into `.github/ISSUE_TEMPLATE/` (all three, since the folder replaces the set), then add or alter fields. Keep `labels:` pointing at labels that exist, and keep `blank_issues_enabled: false`.
+- **Issue form:** the repo has inputs the generic form cannot ask (a platform matrix, a corpus, a version of a dependency), or extra kinds (research, release checklist). Copy the org's `bug.yml`, `feature.yml` and `config.yml` into `.github/ISSUE_TEMPLATE/` (all three, since the folder replaces the set), then add or alter fields. Keep `labels:` pointing at labels that exist, and keep `blank_issues_enabled: false` and the org `config.yml` contact links (the security report link above all).
 - **PR template:** the repo has extra verification (benchmarks, accuracy numbers, ADR). Start from the org's, keep its checklist lines (conventional title, tests, changelog) and add the repo's.
 - **SECURITY.md:** the repo has a threat model worth stating (what counts as a vulnerability). Keep private reporting through GitHub Security Advisories and "supported versions = latest release" unless the repo truly differs; enable private vulnerability reporting in the repo settings (only when asked: settings changes need a request).
 - **CONTRIBUTING.md:** setup that differs from the generic (toolchain, commands). Link to the harness for conventions rather than restating them.

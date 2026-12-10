@@ -157,6 +157,11 @@ def main(argv: list[str] | None = None) -> int:
         print("ctd-pre-push: not inside a git repository", file=sys.stderr)
         return 2
     root = Path(toplevel.strip())
+    if args.config is None and not (root / DEFAULT_CONFIG).exists():
+        # The base template enables this hook everywhere; a repo with nothing to build
+        # or test simply has no table yet.
+        print(f"pre-push: no {DEFAULT_CONFIG}; nothing to run.")
+        return 0
     try:
         steps = load_steps(args.config or root / DEFAULT_CONFIG)
     except ConfigError as exc:

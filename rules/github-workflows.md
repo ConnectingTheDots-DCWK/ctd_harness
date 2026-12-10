@@ -65,7 +65,7 @@ Conventions for GitHub Actions workflows, composite actions and Dependabot confi
 ## Reuse
 
 - **Reusable workflows (`workflow_call`) and composite actions are called, not copied.** Pin them by major tag; a copied workflow drifts.
-- **Generated workflows are not hand-edited**; the generating config changes instead.
+- **Generated workflows are not hand-edited**; the generating config changes instead. zizmor still lints them: their findings go in the repo's `.github/zizmor.yml` as per-file `ignore:` entries with a comment naming the generator.
 - **Workflow headers state what the file does, what it deliberately does not do and any one-time repository setting**, in a few lines with no incident history.
 
 ## Dependabot
