@@ -1,13 +1,13 @@
 Applies to C# sources and MSBuild project files.
 
 ## Build settings
-- **A root `Directory.Build.props` sets the shared build policy**: `Nullable` enable, `ImplicitUsings` disable, `TreatWarningsAsErrors` true, `EnforceCodeStyleInBuild` true, `AnalysisLevel` `latest-recommended`, `Deterministic` true.
+- **A root `Directory.Build.props` sets the shared build policy**: `Nullable` enable, `ImplicitUsings` disable, `TreatWarningsAsErrors` true, `EnforceCodeStyleInBuild` true, `AnalysisLevel` `latest-recommended`, `Deterministic` true, `GenerateDocumentationFile` true with `CS1591` in `NoWarn` (without it the build never reports unused usings, IDE0005).
 - **`global.json` pins the SDK**, and `.config/dotnet-tools.json` pins local tools, so hooks and CI use identical versions.
 - **Projects inherit shared properties and do not repeat them**; per-project overrides carry a comment saying why.
 - **Generated code is excluded from analysis** (`generated_code = true` in `.editorconfig`, or the file header marker).
 
 ## Style
-- **Style is defined in `.editorconfig` and enforced in the build** (`EnforceCodeStyleInBuild`), not by review.
+- **Style is defined in `.editorconfig` and enforced in the build** (`EnforceCodeStyleInBuild`), not by review. Severities are set as `dotnet_diagnostic.IDExxxx.severity`; the `option = value:warning` suffix is not enforced by the build.
 - **The `.editorconfig` baseline**: `root = true`, UTF-8, LF, final newline, trimmed trailing whitespace (except Markdown), 4-space indent, 2 for `csproj`, `props`, JSON and YAML.
 - **Braces are Allman style and always required.**
 - **`var` is used when the type is apparent from the right-hand side.**

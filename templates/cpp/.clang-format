@@ -9,3 +9,9 @@ ColumnLimit: 100
 IndentWidth: 4
 UseTab: Never
 AccessModifierOffset: -2
+# Google's defaults below would undo Allman braces on short functions and regroup includes
+# (moving a file's own header out of first place); validated on a real repo, 2026-12-10.
+AllowShortFunctionsOnASingleLine: Inline
+IncludeBlocks: Preserve
+DerivePointerAlignment: false
+PointerAlignment: Left

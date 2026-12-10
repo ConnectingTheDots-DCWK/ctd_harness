@@ -3,6 +3,10 @@
 # somebody acts on. Add a check only when it will be acted on, and a `-check`
 # opt-out only with a comment saying why. Run on one Clang CI leg, with
 # clang-tidy pinned to the same LLVM major as clang-format.
+# Opt-outs (validated on a real repo, 2026-12-10):
+#   performance-enum-size: enums that mirror a C ABI's uint32_t tags must keep that width.
+#   bugprone-easily-swappable-parameters: flags most C-style APIs (ptr, len, ptr, len).
+#   bugprone-exception-escape: fires on main() and C callbacks that already catch at the edge.
 Checks: >
   -*,
   clang-analyzer-*,
@@ -12,7 +16,10 @@ Checks: >
   modernize-use-override,
   misc-unused-using-decls,
   misc-redundant-expression,
-  readability-container-size-empty
+  readability-container-size-empty,
+  -performance-enum-size,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape
 WarningsAsErrors: '*'
 # Own headers only, so vendored code stays out of the report. Replace with the
 # repo's include directory, e.g. '^.*/include/<project>/.*'.

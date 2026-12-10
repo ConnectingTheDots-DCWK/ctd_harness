@@ -30,6 +30,8 @@ data="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME:-}/.local/share}/mise}"
 # Add a line per toolchain this repository's hooks call.
 ensure mise "${HOME:-}/.local/bin" /opt/homebrew/bin /usr/local/bin
 ensure cargo "${HOME:-}/.cargo/bin"
+# A user-local .NET SDK goes first: a distro `dotnet` on PATH may have no SDK at all.
+if [ -x "${HOME:-}/.dotnet/dotnet" ]; then PATH="${HOME:-}/.dotnet:$PATH"; fi
 ensure fvm "${HOME:-}/fvm/bin" "${HOME:-}/.pub-cache/bin" /opt/homebrew/bin /usr/local/bin
 ensure node "${HOME:-}/.volta/bin" "${HOME:-}/n/bin" /opt/homebrew/bin /usr/local/bin
 ensure pnpm "${PNPM_HOME:-${HOME:-}/.local/share/pnpm}" "${HOME:-}/.volta/bin" "${HOME:-}/n/bin" /opt/homebrew/bin /usr/local/bin
