@@ -69,6 +69,15 @@ def kind_of(path: Path, root: Path, text: str) -> str:
 
 
 def find_all(root: Path) -> list[Path]:
+    # Tracked and untracked-but-not-ignored files: a module named build/ is still linted, an
+    # ignored build/ output is not. Without git, fall back to walking with SKIP_DIRS.
+    try:
+        out = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "--",
+                              "CLAUDE.md", "**/CLAUDE.md"], capture_output=True, text=True,
+                             encoding="utf-8", check=True).stdout
+        return sorted({root / f for f in out.splitlines() if (root / f).exists()})
+    except (OSError, subprocess.CalledProcessError):
+        pass
     found = []
     for p in sorted(root.rglob("CLAUDE.md")):
         if not SKIP_DIRS.intersection(p.relative_to(root).parts[:-1]):

@@ -97,6 +97,17 @@ class LintClaudeMd(Tmp):
             self.assertIn("CLAUDE.md" + needle, out)
         self.assertEqual(out.count("bare issue"), 1)
 
+    def test_git_repo_lints_module_named_build_not_ignored_output(self):
+        import shutil, subprocess
+        shutil.rmtree(self.root / ".git")
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(".gitignore", "/build/\n")
+        self.write("build/CLAUDE.md", "- x\n" * 500)
+        self.write("lib/src/build/CLAUDE.md", "- x\n" * 151)
+        out = run(lint.main, [], self.root)[1]
+        self.assertIn("lib/src/build/CLAUDE.md:151:", out)
+        self.assertNotIn("\nbuild/CLAUDE.md", "\n" + out)
+
     def test_skips_dependencies(self):
         self.write("node_modules/x/CLAUDE.md", "- x\n" * 500)
         self.assertEqual(run(lint.main, [], self.root)[0], 0)

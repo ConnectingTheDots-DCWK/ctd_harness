@@ -11,7 +11,7 @@ Conventions for Dart code, `pubspec.yaml` and `analysis_options.yaml`, Flutter o
 
 ## Lints
 
-- **Every package has its own `analysis_options.yaml`: `package:lints/recommended` for pure Dart, `flutter_lints/flutter` for Flutter packages.** A Flutter-assuming ruleset is the first way a Flutter dependency sneaks into a pure package.
+- **Every package has its own `analysis_options.yaml`: `package:lints/recommended` for pure Dart, `flutter_lints/flutter` for Flutter packages (a plugin whose `lib/` must stay pure Dart takes the pure set; its example takes the Flutter one).** A Flutter-assuming ruleset is the first way a Flutter dependency sneaks into a pure package.
 - **On top of the baseline: `strict-casts`, `strict-raw-types`, `strict-inference`, `unawaited_futures`, and `public_member_api_docs` for published libraries.**
 - **CI and hooks run `dart analyze --fatal-infos` and `dart format --set-exit-if-changed`.** Fast enough for pre-commit.
 - **Perf lints (`avoid_slow_async_io`, `use_decorated_box`, `use_colored_box`, `unnecessary_to_list_in_spreads`) are on for Flutter packages.** Each override states its reason in a comment.
@@ -54,7 +54,7 @@ Conventions for Dart code, `pubspec.yaml` and `analysis_options.yaml`, Flutter o
 ## Publishing to pub.dev
 
 - **`.pubignore` replaces `.gitignore`, so every pattern is repeated and anchored (`/build/`), and `CLAUDE.md` is listed.**
-- **A test or CI step builds the real archive and asserts every tracked file under `lib/`, `hook/`, `bin/` is in it.** `--dry-run` does not resolve imports, so it cannot catch a missing file.
+- **A test or CI step builds the real archive and asserts every tracked file under `lib/`, `hook/`, `bin/` is in it (CLAUDE.md files excepted: `.pubignore` keeps them out).** `--dry-run` does not resolve imports, so it cannot catch a missing file.
 - **`pub publish --dry-run` shows zero warnings; documentation lives in `doc/`; `hook/` holds only `build.dart`; asset directories keep a `.gitkeep`.**
 - **Publishing runs from a version tag (`v<ver>` or `<package>-v<ver>`); only the first version is published by hand.**
 - **iOS/macOS plugins set the Podfile `platform` floor, pin every pod target in `post_install`, and raise the floor in `project.pbxproj` to match.**
