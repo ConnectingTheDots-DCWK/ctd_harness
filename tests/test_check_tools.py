@@ -113,6 +113,17 @@ class LintClaudeMd(Tmp):
         self.assertIn("lib/src/build/CLAUDE.md:151:", out)
         self.assertNotIn("\nbuild/CLAUDE.md", "\n" + out)
 
+    def test_gitignored_paths_are_not_checked(self):
+        import shutil, subprocess
+        shutil.rmtree(self.root / ".git")
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(".gitignore", ".cache/\nout/\n")
+        self.write("CLAUDE.md", "`.cache/models/x.bin` and `out/web/` appear later; `src/gone.py` does not.\n")
+        out = run(lint.main, [], self.root)[1]
+        self.assertIn("src/gone.py", out)
+        self.assertNotIn(".cache", out)
+        self.assertNotIn("out/web", out)
+
     def test_skips_dependencies(self):
         self.write("node_modules/x/CLAUDE.md", "- x\n" * 500)
         self.assertEqual(run(lint.main, [], self.root)[0], 0)

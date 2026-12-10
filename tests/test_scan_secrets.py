@@ -111,5 +111,13 @@ class ScanSecrets(unittest.TestCase):
         self.assertTrue(any("mise" in p for p in scan.load_excludes(self.repo)))
 
 
+class WorkflowAgreesWithHook(unittest.TestCase):
+    def test_ci_excludes_match_the_hook(self):
+        import re
+        text = (ROOT / ".github" / "workflows" / "secrets.yml").read_text(encoding="utf-8")
+        block = text[text.index("printf '%s\\n'"):text.index('> "$excludes"')]
+        self.assertEqual(re.findall(r"'(\(\^\|/\)[^']+)'", block), scan.DEFAULT_EXCLUDES)
+
+
 if __name__ == "__main__":
     unittest.main()

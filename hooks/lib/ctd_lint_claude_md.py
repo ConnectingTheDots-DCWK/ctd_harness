@@ -10,6 +10,7 @@ A first-lines comment `<!-- ctd-kind: module -->` (or root, package) overrides t
 Paths that leave the repository (`../site/x.ts` from the root, as in a submodule) are not
 checked. Paths into another repository are declared with a comment listing their prefixes:
 `<!-- ctd-external-paths: apps/ packages/ -->`; tokens starting with one are not checked.
+Paths git ignores (`.cache/models/`, `out/`) exist only after a step and are not checked.
 
 Also checked (fenced code is ignored): relative markdown links and path-like backticked
 tokens resolve; "as of <date>" and "wave N" history narration; bare `#123` issue
@@ -95,7 +96,7 @@ def _resolve(target: str, base: Path, root: Path) -> bool:
 
 def _external(target: str, base: Path, root: Path, prefixes: tuple[str, ...]) -> bool:
     """True when the path points outside this repository, so it cannot be checked here."""
-    if prefixes and target.lstrip("./").startswith(prefixes):
+    if prefixes and target.removeprefix("./").startswith(prefixes):
         return True
     if target.startswith("/") or ".." not in target.split("/"):
         return False
@@ -105,6 +106,15 @@ def _external(target: str, base: Path, root: Path, prefixes: tuple[str, ...]) ->
         return False
     except ValueError:
         return True
+
+
+def _ignored(target: str, root: Path) -> bool:
+    """True for a path git ignores (a download cache, build output): it exists only after a step."""
+    try:
+        return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index", target.removeprefix("./")],
+                              capture_output=True).returncode == 0
+    except OSError:
+        return False
 
 
 _TRACKED: dict[Path, list[str]] = {}
@@ -169,7 +179,8 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
             # resolves if it is relative to the file or the root, or is the tail of a tracked path
             # (`src/x.dart` written inside lib/). Bare names and dotted identifiers are too often code.
             if ("/" in t.rstrip("/") and _PATH.match(t) and not _resolve(t, base, root)
-                    and not _external(t, base, root, prefixes) and not _tail_exists(t, root)):
+                    and not _external(t, base, root, prefixes) and not _tail_exists(t, root)
+                    and not _ignored(t, root)):
                 out.append((n, f"path does not exist: {t}"))
         prose = _TICK.sub("", line)
         for rx, msg in _HISTORY:

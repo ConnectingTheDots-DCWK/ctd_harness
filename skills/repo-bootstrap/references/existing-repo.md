@@ -35,6 +35,6 @@ Run the `ctd:claude-md-authoring` slimming procedure: delete what `context/core.
 - **New lints in the language template can surface findings;** fix a handful in the PR (own commit), otherwise keep the lint off with a dated TODO and say so in the PR.
 - **Dependabot `labels:` must name labels the repo has;** leave them out to get Dependabot's defaults.
 - **Pre-push:** a repo whose push runs one test command keeps it as a local `stages: [pre-push]` hook; `ctd-pre-push` with `tool/pre_push.json` is for several steps scoped by path. Without the table, `ctd-pre-push` does nothing.
-- **`ctd-check-changelog` holds existing `## Unreleased` entries to the 1-2 line rule;** trim them in their own `docs(changelog)` commit. Released sections are not checked.
+- **`ctd-check-changelog` holds existing `## Unreleased` entries to the 1-2 line rule;** trim them in their own `docs(changelog)` commit. Released sections are not checked. When trimming would rewrite dozens of entries, comment the hook out with a dated TODO and say so in the PR.
 - **Paths in another repository** (a parent of a submodule, an engine source tree) are declared with `<!-- ctd-external-paths: apps/ packages/ -->` in that CLAUDE.md; `../` paths that leave the repo are skipped on their own.
 - **Sharding CLAUDE.md moves text, it does not rewrite it:** sections go verbatim into module files with the module header; only what the conventions already say is dropped, and the PR lists it.
