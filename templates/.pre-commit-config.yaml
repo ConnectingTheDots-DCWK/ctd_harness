@@ -30,3 +30,4 @@ repos:
       - id: ctd-pre-push       # pre-push stage; runs tool/pre_push.json, a no-op without it
       - id: ctd-lint-claude-md
       - id: ctd-check-changelog
+      - id: ctd-check-version  # drop in a repo with nothing it releases

@@ -13,6 +13,8 @@ All paths are under `${CLAUDE_PLUGIN_ROOT}/templates/` and land at the same rela
 | `.github/workflows/security.yml` | always | calls the org reusable secret-scan and zizmor workflows |
 | `dart/analysis_options.pure.yaml` | pure Dart package | save as `analysis_options.yaml` |
 | `dart/analysis_options.flutter.yaml` | Flutter package or app | save as `analysis_options.yaml` |
+
+A published Dart package with a `.pubignore` also lists `tool/`, `mise.toml` and `CLAUDE.md` there (a `.pubignore` replaces `.gitignore` for pub; dotfiles are already left out); check with `dart pub publish --dry-run`.
 | `web/biome.json`, `web/.prettierrc.json` | web / TypeScript | biome lints; prettier for what biome does not format |
 | `rust/workspace-lints.toml` | Rust workspace | merge into the root `Cargo.toml` `[workspace.lints]`; members opt in with `lints.workspace = true` |
 | `rust/rust-toolchain.toml` | Rust | the single toolchain pin |
