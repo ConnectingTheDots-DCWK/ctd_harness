@@ -9,6 +9,10 @@ permissions:
   contents: read
 
 jobs:
+  # The reusable workflows run here from this commit, so a broken one fails before v0 moves.
+  secrets:
+    uses: ./.github/workflows/secrets.yml
+
   test:
     name: tests (Python ${{ matrix.python }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
