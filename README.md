@@ -35,7 +35,7 @@ The git conventions are enforced twice: a Claude hook denies non-conforming `git
 ```yaml
 # .pre-commit-config.yaml
 - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
-  rev: v0.1.3
+  rev: v0.1.4
   hooks:
     - id: ctd-commit-msg
     - id: ctd-branch-name
