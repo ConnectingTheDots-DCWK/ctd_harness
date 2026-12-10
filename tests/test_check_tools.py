@@ -78,6 +78,18 @@ class LintClaudeMd(Tmp):
         self.assertIn("path does not exist: src/gone.py", out)
         self.assertEqual(out.count("\n"), 2)
 
+    def test_paths_outside_the_repository(self):
+        self.write("CLAUDE.md", "<!-- ctd-external-paths: apps/ packages/ -->\n"
+                   "`../site/x.ts` [s](../site/y.md) `apps/app/lib/main.dart` `packages/p/a.dart` `src/gone.py`\n"
+                   "`../../escape/z.ts` from root, and `lib/../gone.py`.\n")
+        out = run(lint.main, [], self.root)[1]
+        self.assertIn("path does not exist: src/gone.py", out)
+        self.assertNotIn("site", out)
+        self.assertNotIn("apps/", out)
+        self.assertNotIn("packages/", out)
+        self.assertNotIn("escape", out)
+        self.assertIn("lib/../gone.py", out)
+
     def test_history_issue_emoji(self):
         self.write("CLAUDE.md", "Counts as of 2025-01-03.\nBuilt in wave 3.\nSee #12 and org/r#12.\nOk \U0001F600\n")
         _, out, _ = run(lint.main, [], self.root)

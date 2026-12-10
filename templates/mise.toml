@@ -2,7 +2,7 @@
 # Example pins: keep only the tools this repository uses and bump them to the
 # current releases. `mise trust && mise install` once per clone.
 [tools]
-# Secret scan run by the pre-commit hook and, through secrets.yml, in CI.
+# Secret scan run by the pre-commit hook and, through security.yml, in CI.
 "aqua:trufflesecurity/trufflehog" = "3.100.1"
 "aqua:pre-commit/pre-commit" = "4.7.0"
 # Language toolchains, for example:

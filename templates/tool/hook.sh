@@ -31,8 +31,8 @@ data="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME:-}/.local/share}/mise}"
 ensure mise "${HOME:-}/.local/bin" /opt/homebrew/bin /usr/local/bin
 ensure cargo "${HOME:-}/.cargo/bin"
 ensure fvm "${HOME:-}/fvm/bin" "${HOME:-}/.pub-cache/bin" /opt/homebrew/bin /usr/local/bin
-ensure node "${HOME:-}/.volta/bin" /opt/homebrew/bin /usr/local/bin
-ensure pnpm "${PNPM_HOME:-${HOME:-}/.local/share/pnpm}" "${HOME:-}/.volta/bin" /opt/homebrew/bin
+ensure node "${HOME:-}/.volta/bin" "${HOME:-}/n/bin" /opt/homebrew/bin /usr/local/bin
+ensure pnpm "${PNPM_HOME:-${HOME:-}/.local/share/pnpm}" "${HOME:-}/.volta/bin" "${HOME:-}/n/bin" /opt/homebrew/bin /usr/local/bin
 ensure trufflehog "${HOME:-}/.local/bin" /opt/homebrew/bin /usr/local/bin "${HOME:-}/go/bin"
 export PATH
 
@@ -40,7 +40,7 @@ export PATH
 unset GIT_DIR GIT_INDEX_FILE
 
 command -v "${1:?usage: hook.sh <command> [args...]}" >/dev/null 2>&1 || {
-  echo "hook.sh: '$1' is not on PATH. Run \`mise install\`, or see the install hint in README.md." >&2
+  echo "hook.sh: '$1' is not on PATH. Run \`mise install\` (pins in mise.toml), or see CONTRIBUTING.md." >&2
   exit 127
 }
 exec "$@"

@@ -7,6 +7,10 @@ Kinds (the rule names them but does not say how to tell them apart, so this tool
   module   any other CLAUDE.md                               <= 150 lines, 8 KB
 A first-lines comment `<!-- ctd-kind: module -->` (or root, package) overrides the guess.
 
+Paths that leave the repository (`../site/x.ts` from the root, as in a submodule) are not
+checked. Paths into another repository are declared with a comment listing their prefixes:
+`<!-- ctd-external-paths: apps/ packages/ -->`; tokens starting with one are not checked.
+
 Also checked (fenced code is ignored): relative markdown links and path-like backticked
 tokens resolve; "as of <date>" and "wave N" history narration; bare `#123` issue
 references; emoji; paragraphs over 100 words (the rule says about 80).
@@ -29,6 +33,7 @@ MANIFESTS = ("pubspec.yaml", "Cargo.toml", "package.json", "pyproject.toml")
 MAX_PARAGRAPH_WORDS = 100
 
 _KIND_OVERRIDE = re.compile(r"<!--\s*ctd-kind:\s*(root|module|package)\s*-->")
+_EXTERNAL = re.compile(r"<!--\s*ctd-external-paths:\s*(.*?)\s*-->")
 _LINK = re.compile(r"(?<!\!)\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 _TICK = re.compile(r"`([^`\n]+)`")
 _PATH = re.compile(r"^(?:\.{1,2}/)?[\w.@-]+(?:/[\w.@-]+)*(?:/|\.[A-Za-z]\w*)$")
@@ -79,6 +84,20 @@ def _resolve(target: str, base: Path, root: Path) -> bool:
     return any(c.exists() for c in cands)
 
 
+def _external(target: str, base: Path, root: Path, prefixes: tuple[str, ...]) -> bool:
+    """True when the path points outside this repository, so it cannot be checked here."""
+    if prefixes and target.lstrip("./").startswith(prefixes):
+        return True
+    if target.startswith("/") or ".." not in target.split("/"):
+        return False
+    resolved = (base / target.split("#", 1)[0]).resolve()
+    try:
+        resolved.relative_to(root.resolve())
+        return False
+    except ValueError:
+        return True
+
+
 _TRACKED: dict[Path, list[str]] = {}
 
 
@@ -107,6 +126,7 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
     if len(data) > max_bytes:
         out.append((1, f"{kind} CLAUDE.md is {len(data)} bytes, cap is about {max_bytes}; shard or cut"))
 
+    prefixes = tuple(p for m in _EXTERNAL.finditer(text) for p in m.group(1).split())
     in_fence, para, para_start = False, [], 0
 
     def flush(end: int) -> None:
@@ -131,14 +151,16 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
         base = path.parent
         for m in _LINK.finditer(line):
             t = m.group(1)
-            if not re.match(r"^(?:[a-z][a-z0-9+.-]*:|#)", t, re.I) and not _resolve(t, base, root):
+            if (not re.match(r"^(?:[a-z][a-z0-9+.-]*:|#)", t, re.I) and not _resolve(t, base, root)
+                    and not _external(t, base, root, prefixes)):
                 out.append((n, f"link target does not exist: {t}"))
         for m in _TICK.finditer(line):
             t = m.group(1)
             # A backticked token is only taken for a path when it has a directory part, and it
             # resolves if it is relative to the file or the root, or is the tail of a tracked path
             # (`src/x.dart` written inside lib/). Bare names and dotted identifiers are too often code.
-            if "/" in t.rstrip("/") and _PATH.match(t) and not _resolve(t, base, root) and not _tail_exists(t, root):
+            if ("/" in t.rstrip("/") and _PATH.match(t) and not _resolve(t, base, root)
+                    and not _external(t, base, root, prefixes) and not _tail_exists(t, root)):
                 out.append((n, f"path does not exist: {t}"))
         prose = _TICK.sub("", line)
         for rx, msg in _HISTORY:
