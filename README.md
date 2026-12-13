@@ -55,7 +55,8 @@ Each is a `bin/` command inside Claude sessions and a pre-commit hook id elsewhe
 | `ctd-check-version` | manifests, changelog and tag agree on the version |
 | `ctd-check-imports` | import boundaries from `import-rules.yaml` |
 | `ctd-mise-pin`, `ctd-doctor` | read a tool pin; check a contributor's setup |
-| `ctd-sync-labels` | sync a repository's labels from `labels.json` through `gh` |
+| `ctd-sync-labels` | sync a repository's labels from `labels.json` (default: the org set) through `gh` |
+| `ctd-repo-settings` | bring a repository's GitHub settings and `default` ruleset to the org baseline (`--apply`) |
 
 Reusable workflows: `secrets.yml`, `actions-lint.yml`, `release-notes.yml` (call them `@v0`). Starting configs for a repository are in `templates/`; the `ctd:repo-bootstrap` skill applies them.
 

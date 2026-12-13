@@ -23,6 +23,7 @@ ctd-check-imports = "ctd_check_imports:main"
 ctd-check-changelog = "ctd_check_changelog:main"
 ctd-check-version = "ctd_check_version:main"
 ctd-sync-labels = "ctd_sync_labels:main"
+ctd-repo-settings = "ctd_repo_settings:main"
 
 [tool.setuptools]
 package-dir = { "" = "hooks/lib" }
@@ -37,4 +38,5 @@ py-modules = [
     "ctd_check_changelog",
     "ctd_check_version",
     "ctd_sync_labels",
+    "ctd_repo_settings",
 ]

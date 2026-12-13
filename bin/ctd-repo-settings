@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""ctd-repo-settings [--repo owner/name] [--apply] [--checks a,b | --no-checks]: repo settings to the org baseline."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
+from ctd_repo_settings import main  # noqa: E402
+
+sys.exit(main())
