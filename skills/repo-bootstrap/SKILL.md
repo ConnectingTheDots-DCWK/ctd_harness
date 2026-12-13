@@ -1,11 +1,11 @@
 ---
 name: repo-bootstrap
-description: Bring a ConnectingTheDots repo (new or existing) onto the ctd harness via a chore/ rollout PR. Use when adopting the harness, onboarding a repo or syncing its config with the templates.
+description: Start a ConnectingTheDots repo or bring one onto the ctd harness: GitHub repo, conventions, templates, hooks, CI, labels, settings. Use when creating a project or repo, or adopting the harness.
 ---
 
 # Bootstrapping a repo onto the harness
 
-Templates live in `${CLAUDE_PLUGIN_ROOT}/templates`. Report each step as run or not run; never tick one you did not run. Details: `references/templates-map.md` (which template, where, when), `references/existing-repo.md` (migrating a hand-rolled kit), `references/verification.md` (the checklist).
+Templates live in `${CLAUDE_PLUGIN_ROOT}/templates`. Report each step as run or not run; never tick one you did not run. Details: `references/new-repo.md` (a repo from scratch: name, conventions to read first, GitHub side), `references/templates-map.md` (which template, where, when), `references/existing-repo.md` (migrating a hand-rolled kit), `references/verification.md` (the checklist).
 
 ## Flow
 
@@ -18,10 +18,10 @@ Templates live in `${CLAUDE_PLUGIN_ROOT}/templates`. Report each step as run or 
 7. **Wire hooks:** `mise trust && mise install`, then `pre-commit install --hook-type commit-msg --hook-type pre-push --hook-type pre-commit` (with Git LFS, `git lfs install --local --force` first). The config includes `ctd-commit-msg` and `ctd-branch-name` from the harness at a released `rev`.
 8. **Workflows:** call the harness reusable workflows at their major tag (`ConnectingTheDots-DCWK/ctd_harness/.github/workflows/{secrets,actions-lint,release-notes}.yml@v0`; `templates/.github/workflows/security.yml` is the caller for the first two), never copies; drop local copies they replace. **Public repos run their tests in PR CI** through the same check entry the hooks use (`tool/check.sh`); private repos may rely on local hooks. Run zizmor with `.github/zizmor.yml`.
 9. **Slim CLAUDE.md** with the `ctd:claude-md-authoring` skill: keep domain knowledge only, delete what core.md or a rule already states.
-10. **Labels and templates:** the org `.github` repo supplies issue forms, PR template, SECURITY.md and CONTRIBUTING.md; delete near-identical local copies, keep ones with real extras (`ctd:gh-labels-templates`); a kept `ISSUE_TEMPLATE/config.yml` carries the org's contact links, the security one included. Sync labels only when asked.
+10. **Labels and templates:** the org `.github` repo supplies issue forms, PR template, SECURITY.md and CONTRIBUTING.md; delete near-identical local copies, keep ones with real extras (`ctd:gh-labels-templates`); a kept `ISSUE_TEMPLATE/config.yml` carries the org's contact links, the security one included. Labels and settings change the repo on GitHub: run them only when the user asks or confirms, dry run first (`ctd-sync-labels --dry-run`, `ctd-repo-settings` without `--apply`).
 11. **Verify** with `references/verification.md`: `ctd-doctor` and the repo's own check command, then paste results into the PR.
-12. **PR:** title follows the commit convention (`chore(harness): 🔧 adopt the ctd harness`); body lists templates adopted, files deleted with their replacements, deliberate deviations and what was not run. Merge with a **merge commit** (a rollout PR is several commits), only when asked. Branch protection, secrets and org settings are not touched.
+12. **PR:** title follows the commit convention (`chore(harness): 🔧 adopt the ctd harness`); body lists templates adopted, files deleted with their replacements, deliberate deviations and what was not run. Merge with a **merge commit** (a rollout PR is several commits), only when asked. The PR itself touches no settings; secrets and org settings are never changed by the tools.
 
 ## New repo
 
-Same flow with nothing to remove: copy the base set and the language templates, `tool/check.sh` as the one definition of green, a short CLAUDE.md from `claude-md-authoring/references/root.md`, `CHANGELOG.md` with `## Unreleased`, README, licence files. First commit on a `chore/` branch is allowed; the default branch only receives merges.
+Follow `references/new-repo.md`: decide name, visibility, languages and licence with the user; read the language rules before scaffolding (they otherwise load only once a matching file is touched); create the repo with `gh`; a root commit with README and licence; then this flow on `chore/bootstrap-repo` with nothing to remove; labels right away, settings and ruleset after the bootstrap PR merges.
