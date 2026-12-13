@@ -83,9 +83,68 @@ class SyncLabelsTest(unittest.TestCase):
         desired = [{"name": "New", "color": "fff000", "description": "d"}]
         ops = sl.plan(existing, desired, {"Old": "New"})
         self.assertEqual(ops, [("rename", "Old", "New")])
-        # target already present: the rename is skipped, nothing is lost
+        # target already present: a merge, which a repeat run no longer sees
         both = existing + desired
-        self.assertEqual(sl.plan(both, desired, {"Old": "New"}), [])
+        self.assertEqual(sl.plan(both, desired, {"Old": "New"}), [("merge", "Old", "New")])
+        self.assertEqual(sl.plan(desired, desired, {"Old": "New"}), [])
+
+    def test_kept_labels_are_not_renamed(self):
+        existing = [{"name": "bug", "color": "d73a4a", "description": ""}]
+        desired = [{"name": "bug", "color": "d73a4a", "description": ""},
+                   {"name": "type: bug", "color": "d73a4a", "description": ""}]
+        self.assertEqual(sl.plan(existing, desired, sl.ORG_RENAMES),
+                         [("create", "type: bug", "d73a4a", "")])
+
+    def test_org_renames_apply_by_default(self):
+        path = self.write([{"name": "type: bug", "color": "d73a4a", "description": "d"},
+                           {"name": "type: feature", "color": "a2eeef", "description": "f"}])
+        desired, rename = sl.load_labels(Path(path))
+        existing = [{"name": "bug", "color": "d73a4a", "description": ""},
+                    {"name": "Type: Feature", "color": "a2eeef", "description": "f"},
+                    {"name": "Type: Development", "color": "000000", "description": ""}]
+        self.assertEqual(sl.plan(existing, desired, rename), [
+            ("rename", "bug", "type: bug"),
+            ("merge", "Type: Development", "Type: Feature"),
+            ("edit", "type: bug", "type: bug", "d73a4a", "d"),
+            ("edit", "Type: Feature", "type: feature", "a2eeef", "f"),
+        ])
+
+    def test_merge_moves_items_then_deletes(self):
+        class MergeGh(FakeGh):
+            def __call__(self, args):
+                if args[0] == "api" and "--paginate" in args:
+                    self.calls.append(args)
+                    return "4\n9\n"
+                return super().__call__(args)
+        gh = MergeGh([{"name": "Old", "color": "000000", "description": ""},
+                      {"name": "new", "color": "000000", "description": ""}])
+        path = self.write({"labels": [{"name": "new", "color": "000000", "description": ""}],
+                           "rename": {"Old": "new"}})
+        code, out, _ = self.run_main([path, "--repo", "o/r"], gh)
+        self.assertEqual(code, 0)
+        self.assertIn("merge    Old -> new", out)
+        self.assertIn("repos/o/r/issues?state=all&per_page=100&labels=Old", gh.calls[1][2])
+        self.assertEqual(gh.calls[2], ["api", "-X", "POST", "repos/o/r/issues/4/labels", "-f", "labels[]=new"])
+        self.assertEqual(gh.calls[-1], ["label", "delete", "Old", "--yes", "--repo", "o/r"])
+
+    def test_without_a_file_reads_the_org_set(self):
+        class OrgGh(FakeGh):
+            def __call__(self, args):
+                if args[0] == "api":
+                    self.calls.append(args)
+                    return json.dumps([{"name": "P1", "color": "b60205", "description": "c"}])
+                return super().__call__(args)
+        gh = OrgGh([])
+        cwd = Path.cwd()
+        import os
+        os.chdir(self.tmp.name)
+        try:
+            code, out, _ = self.run_main(["--dry-run"], gh)
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(code, 0)
+        self.assertIn("ConnectingTheDots-DCWK/.github/contents/labels.json", gh.calls[0][-1])
+        self.assertIn("would create   P1", out)
 
     def test_never_deletes_without_prune(self):
         existing = [{"name": "extra", "color": "000000", "description": ""}]

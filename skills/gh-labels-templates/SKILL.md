@@ -25,14 +25,16 @@ Templates are domain-free in the org repo; product names and domain terms belong
 Labels are **not inherited**. The org set is `labels.json` in the org `.github` repo; each repo applies it with the plugin tool:
 
 ```sh
-ctd-sync-labels --dry-run path/to/labels.json     # print the plan; current repo
-ctd-sync-labels --repo ConnectingTheDots-DCWK/<repo> path/to/labels.json
+ctd-sync-labels --dry-run --repo ConnectingTheDots-DCWK/<repo>   # print the plan
+ctd-sync-labels --repo ConnectingTheDots-DCWK/<repo>
 ```
 
-`labels.json` is `[{name, color, description}]`, or `{"labels": [...], "rename": {"old": "new"}}` to carry a rename across (issues keep their label). Without a path the tool reads `.github/labels.json`. Behaviour:
+Without a path the tool reads the repo's `.github/labels.json`, else the org set. A file is `[{name, color, description}]`, or `{"labels": [...], "rename": {"old": "new"}}`. Behaviour:
 
-- creates missing labels, edits colour or description that differ, matches names case-insensitively;
-- **never deletes** unless `--prune` is given: run `--dry-run --prune` first and read the list; GitHub's default labels (`bug`, `enhancement`, ...) are pruned only on purpose;
+- creates missing labels, edits colour or description that differ, matches names case-insensitively (so `Type: Bug` becomes `type: bug` in place);
+- renames old names to org ones (GitHub's `bug`, `enhancement`, `documentation`, `question`, `duplicate`, `wontfix`; `Priority: *` to `P1`-`P4`; `Type: Development` to `type: feature`, `Type: Maintenance` to `type: chore`) unless the file has its own `rename` map or keeps the old name; issues keep their label;
+- a rename whose target already exists is a **merge**: every issue and pull request gets the target label, then the old label is deleted;
+- deletes nothing else unless `--prune` is given: run `--dry-run --prune` first and read the list;
 - needs `gh` authenticated with write access; a missing `gh` is an error (exit 2), a failed call exit 1.
 
 Label families: `type: *` (matches Conventional Commit types, plus question, research, release), `P1`-`P4`, `status: *`, `dependencies` and `github_actions` (Dependabot), `good first issue`, `help wanted`. A repo that needs area labels (`area: parser`) keeps them in its own `.github/labels.json`, listing the org set plus its own, and syncs that file. Dependabot's `labels:` in `dependabot.yml` must name labels that exist, so sync labels before enabling it.
