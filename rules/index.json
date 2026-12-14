@@ -12,6 +12,7 @@
     { "id": "testing", "file": "testing.md", "globs": ["**/test/**", "**/tests/**", "**/integration_test/**", "**/*_test.*", "**/*.{test,spec}.*", "**/test_*.py"] },
     { "id": "github-workflows", "file": "github-workflows.md", "globs": [".github/workflows/**", ".github/actions/**", ".github/dependabot.yml"] },
     { "id": "claude-md", "file": "claude-md.md", "globs": ["**/CLAUDE.md", "**/AGENTS.md", "**/.claude/skills/**"] },
+    { "id": "docs-pages", "file": "docs-pages.md", "globs": ["**/src/content/docs/**"] },
     { "id": "changelog", "file": "changelog.md", "globs": ["**/CHANGELOG.md"] },
     { "id": "git-hooks-config", "file": "git-hooks-config.md", "globs": [".pre-commit-config.yaml", "tool/hook.sh", "**/.gitattributes", ".gitmodules"] }
   ]

@@ -25,6 +25,6 @@
 
 ## Site structure
 
-- Navigation mirrors the four Diátaxis kinds plus a reference section.
+- Navigation groups are the four Diátaxis kinds plus Start here and About (`diataxis.md`, `starlight.md`).
 - Every new content item links out at least once and is reachable from navigation or footer.
 - Roadmap pages list versions, not dates; a shipped release shows lines read off its changelog.
