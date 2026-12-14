@@ -28,6 +28,22 @@ repos:
         # Lockfiles and generated code hold no prose; add the repo's own to this list.
         exclude: (^|/)(pnpm-lock\.yaml|package-lock\.json|Cargo\.lock|pubspec\.lock|uv\.lock)$
 
+  # C and C++: check only, never rewrites; the versions are mise.toml's, so the hook
+  # and CI (tool/check.sh format) run the same clang-format. Narrow `files` to the
+  # project's own sources when vendored code sits in the tree.
+  # - repo: local
+  #   hooks:
+  #     - id: clang-format
+  #       name: clang-format (check)
+  #       entry: bash tool/hook.sh clang-format --dry-run --Werror
+  #       language: system
+  #       types_or: [c, c++]
+  #     - id: cmake-format
+  #       name: cmake-format (check)
+  #       entry: bash tool/hook.sh cmake-format --check
+  #       language: system
+  #       types: [cmake]
+
   - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
     rev: v0.1.5   # keep current with `pre-commit autoupdate`
     hooks:

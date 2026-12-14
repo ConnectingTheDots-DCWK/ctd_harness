@@ -1,0 +1,10 @@
+# Template: .cmake-format.yaml at the repo root (rules/lang-cpp.md). cmake-format
+# (cmakelang, pinned in mise.toml) checks CMake files in the hook and CI, never
+# applying: `cmake-format -i` by hand. Markup off, so comment tables keep their shape.
+format:
+  line_width: 100
+  tab_size: 4
+  dangle_parens: false
+  max_subgroups_hwrap: 3
+markup:
+  enable_markup: false

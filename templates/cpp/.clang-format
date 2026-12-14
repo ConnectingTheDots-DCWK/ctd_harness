@@ -1,17 +1,76 @@
 # Template: .clang-format at the repo root. Source of truth: rules/lang-cpp.md
 # (one file for C and C++, Allman braces). Checked by the pre-commit hook and CI,
-# never applied by them. Pin clang-format to the same LLVM major as clang-tidy.
-# Only Allman braces are fixed by the rule; the rest is the Google base style
-# with the widths below, which the rule leaves to the repo (override in place).
+# never applied by them. clang-format is pinned in mise.toml with clang-tidy, at
+# one LLVM major.
+#
+# Every key that decides the layout is spelled out, so the file means the same
+# under the next LLVM major even when Google's defaults move. Google remains the
+# base only for the keys not listed. Widths and the standard are the repo's to set.
 BasedOnStyle: Google
-BreakBeforeBraces: Allman
+Language: Cpp
+# The repo's language standard. LLVM 18 accepts up to c++20; use Latest for newer.
+Standard: c++20
 ColumnLimit: 100
 IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
 UseTab: Never
+
+# Allman braces, per construct. Custom rather than Allman, so a later tweak to one
+# construct does not silently drop the others.
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterExternBlock: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: true
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: true
+  SplitEmptyNamespace: true
+IndentExternBlock: AfterExternBlock
+NamespaceIndentation: None
+FixNamespaceComments: true
+IndentCaseLabels: true
 AccessModifierOffset: -2
-# Google's defaults below would undo Allman braces on short functions and regroup includes
-# (moving a file's own header out of first place); validated on a real repo, 2026-12-10.
+EmptyLineBeforeAccessModifier: LogicalBlock
+
+# Short forms. Inline keeps a one-line member function inside its class but puts a
+# free function's body on its own lines, which Allman braces need.
 AllowShortFunctionsOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: true
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortLambdasOnASingleLine: All
+
+# Includes: sorted within a block; blocks, and a file's own header first, kept as written.
+SortIncludes: CaseSensitive
 IncludeBlocks: Preserve
+
 DerivePointerAlignment: false
 PointerAlignment: Left
+ReferenceAlignment: Pointer
+QualifierAlignment: Leave
+AlignAfterOpenBracket: Align
+BinPackArguments: true
+BinPackParameters: true
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: NextLine
+Cpp11BracedListStyle: true
+SpaceBeforeParens: ControlStatements
+SpacesBeforeTrailingComments: 2
+ReflowComments: true
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+InsertNewlineAtEOF: true
