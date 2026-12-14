@@ -93,6 +93,12 @@ class PostToolUse(HookRunner):
         for rule in ("lang-dart", "lang-flutter", "testing"):
             self.assertIn(f"[ctd:{rule}]", ctx)
 
+    def test_docs_rule_only_for_site_pages(self):
+        ctx = self.context(self.read("docs/src/content/docs/how-to/install.mdx"))
+        self.assertIn("[ctd:docs-pages]", ctx)
+        self.assertIn("[ctd:lang-web-ts]", ctx)
+        self.assertNotIn("[ctd:docs-pages]", self.context(self.read("docs/adrs/a-decision.md")) or "")
+
     def test_every_rule_fits_one_output(self):
         for rule in json.loads((ROOT / "rules" / "index.json").read_text(encoding="utf-8"))["rules"]:
             self.assertLess(len((ROOT / "rules" / rule["file"]).read_text(encoding="utf-8")), 9000, rule["id"])
