@@ -45,11 +45,22 @@ From [How we work with AI](https://connecting-the-dots.dev/blog/how-we-work-with
 
 ## People, not audiences
 
-- Contributors, reporters and the projects we build on are named where their work shows: changelog, release notes, notices.
-- Answers are written to one person, about what they asked.
+Two duties for whoever does the work, the maintainer, Claude or a contributor: credit those who contribute, and be straight with those who rely on the result.
+
+**Credit**
+
+- A contribution is credited where it ships: the changelog entry or release notes name its author, and a squash keeps the `Co-authored-by` lines.
+- A contribution reworked or finished by us is still its author's: build on their commits, or credit them as co-author.
+- Projects we build on are named in the notices and, where they shaped the design, in the docs.
+
+**Talking to the consumer,** who is a product's user or a developer relying on a library. "Open, and said plainly" and "Open source" apply to both:
+
+- Say what changes for them, in their terms: what they see and do for a user, the API and the migration for a developer. Internal names and refactors stay out.
+- A breaking change, a dropped platform, a known limit or a mistake of ours is stated up front, with what to do about it.
+- Say what is closed, what is not planned and what is undecided. Never promise a date or a feature the maintainer has not settled.
 - No dark patterns, invented urgency or inflated numbers.
 
-*Example:* the entry for a reported bug thanks the person who found it.
+*Example:* a library renames a method its users call. The changelog entry gives the old and new names and the one-line migration, and credits the contributor who wrote the change. The release notes of a product using that library mention it only if its users would notice.
 
 ## When they conflict
 

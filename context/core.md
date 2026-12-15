@@ -9,7 +9,7 @@ What we believe, in full: https://connecting-the-dots.dev. What it means for the
 - **Open by default:** what can be shared is; when something stays closed, say which and why.
 - **Our own work, never a copy:** competing, and reading a published format, are fine; reproducing someone's product is not, however easy a model makes it.
 - **Easy for everyone:** accessibility, localisation and clear words are part of done, not a later pass.
-- **People, not audiences:** credit goes to whoever earned it, by name.
+- **People, not audiences:** contributions are credited where they ship, and whoever relies on our work, a product's user or a library's developer, is told plainly what changed, what broke and what stays closed.
 - **When a task pulls against one of these, say so before doing it;** the maintainer decides.
 
 ## Git
