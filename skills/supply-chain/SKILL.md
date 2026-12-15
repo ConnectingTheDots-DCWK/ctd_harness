@@ -29,10 +29,11 @@ Work through the sections that apply. Each ends with the check that holds the ru
 ## 3. Scan for secrets
 
 1. One TruffleHog version, pinned in the repo's tool pin file; the local hook and CI read the same pin.
-2. Pre-commit: `tool/trufflehog/scan.sh` through `tool/hook.sh` scans staged changes, uses `--no-update`, and fails with an install hint when the binary is missing.
+2. Pre-commit: the `ctd-scan-secrets` hook scans staged changes and fails with an install hint when the binary is missing.
 3. CI: a `secrets` workflow on push, pull request, weekly schedule and dispatch; `fetch-depth: 0`, `lfs: false`; fails on verified, unknown and unverified results. Private repositories are scanned too.
 4. `tool/trufflehog/exclude.txt` lists whole files holding deliberate fakes: never directories or patterns, one reason per line. Adding a line is a review decision. Hook and CI share the file.
-5. A found secret is rotated first, then removed; history rewriting is a separate decision.
+5. `tool/trufflehog/config.yaml` (optional) adds [custom detectors](https://github.com/trufflesecurity/trufflehog/blob/main/pkg/custom_detectors/CUSTOM_DETECTORS.md) for token formats the repo issues itself. Hook and CI pick it up when it exists; a file TruffleHog cannot parse fails the scan. It is committed, so `verify` headers and `auth` never hold real credentials; without `verify`, matches are reported as unverified and still fail.
+6. A found secret is rotated first, then removed; history rewriting is a separate decision.
 
 ## 4. Publish without stored credentials
 
