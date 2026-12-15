@@ -1,0 +1,14 @@
+{
+  "name": "fixture",
+  "vcpkg": [{ "installed": "tests/fixtures/sbom/vcpkg_installed" }],
+  "components": [
+    {
+      "name": "libgit2",
+      "version": "1.9.7",
+      "cpe": "libgit2:libgit2",
+      "licence": "GPL-2.0-only WITH GCC-exception-2.0",
+      "source": "https://github.com/libgit2/libgit2",
+      "evidence": { "file": "tests/fixtures/sbom/native-pins.txt" }
+    }
+  ]
+}
