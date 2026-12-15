@@ -1,4 +1,16 @@
-ConnectingTheDots conventions (ctd plugin). They hold in every ConnectingTheDots repository; a repository's own CLAUDE.md adds its domain knowledge on top and never restates these. More specific conventions arrive automatically the first time a file of their kind is read or edited in a session (marked [ctd:<id>]): languages (Dart, Flutter, Rust, web/TypeScript, C#, C/C++, Python, shell), tests, GitHub workflows, git hook config, changelogs, docs-site pages and agent docs. Processes are ctd:* skills: release, persisted-formats, architecture-seams, supply-chain, cross-language-fixtures, flutter-widget-testing, claude-md-authoring, docs-site.
+ConnectingTheDots conventions (ctd plugin). They hold in every ConnectingTheDots repository; a repository's own CLAUDE.md adds its domain knowledge on top and never restates these. More specific conventions arrive automatically the first time a file of their kind is read or edited in a session (marked [ctd:<id>]): languages (Dart, Flutter, Rust, web/TypeScript, C#, C/C++, Python, shell), tests, GitHub workflows, git hook config, changelogs, docs-site pages and agent docs. Processes are ctd:* skills: release, persisted-formats, architecture-seams, supply-chain, cross-language-fixtures, flutter-widget-testing, claude-md-authoring, docs-site, organisation.
+
+## Who we are
+
+What we believe, in full: https://connecting-the-dots.dev. What it means for the work (ctd:organisation):
+
+- **The team is one maintainer and Claude.** Contributions are welcome and credited, and no plan depends on them: prefer the option with less to maintain, automate what repeats, and add no process that needs a second person.
+- **Say it plainly,** "no", "not yet" and "we got it wrong" included; a decision is written down with its reason.
+- **Open by default:** what can be shared is; when something stays closed, say which and why.
+- **Our own work, never a copy:** competing, and reading a published format, are fine; reproducing someone's product is not, however easy a model makes it.
+- **Easy for everyone:** accessibility, localisation and clear words are part of done, not a later pass.
+- **People, not audiences:** contributions are credited where they ship, and whoever relies on our work, a product's user or a library's developer, is told plainly what changed, what broke and what stays closed.
+- **When a task pulls against one of these, say so before doing it;** the maintainer decides.
 
 ## Git
 

@@ -2,6 +2,7 @@
 """Context budgets of the ctd plugin; exit 1 on any breach.
 
   context/core.md                 <= 9,000 chars (added to every session)
+  context/ecosystem.json          each repository's block <= 700 chars, and core + block fits one hook output
   each rules/*.md                 <= 9,000 chars (added when a matching file is touched)
   rules/index.json                every entry names an existing file, has globs, and ids are unique
   skills/*/SKILL.md               < 500 lines; description + when_to_use <= 200 chars (always listed)
@@ -13,6 +14,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "hooks" / "lib"))
+import ctd_ecosystem  # noqa: E402
+from ctd_hooks import MAX_CONTEXT  # noqa: E402
+
 LIMIT_TEXT = 9000
 LIMIT_DESC = 200
 LIMIT_SKILL_LINES = 500
@@ -29,6 +34,15 @@ n = chars(core)
 rows.append(("always-on", "context/core.md", n))
 if n > LIMIT_TEXT:
     errors.append(f"context/core.md is {n} chars (limit {LIMIT_TEXT})")
+
+ecosystem = ctd_ecosystem.load(ROOT / "context" / "ecosystem.json")
+blocks = {node["id"]: len(ctd_ecosystem.repo_block(ecosystem, node["id"]) or "") for node in ecosystem["nodes"]}
+largest = max(blocks, key=lambda name: blocks[name])
+rows.append(("per repo", f"largest block, {largest}", blocks[largest]))
+if blocks[largest] > ctd_ecosystem.MAX_BLOCK:
+    errors.append(f"the block of {largest} is {blocks[largest]} chars (limit {ctd_ecosystem.MAX_BLOCK})")
+if n + 2 + blocks[largest] > MAX_CONTEXT:
+    errors.append(f"core.md and the block of {largest} exceed one hook output ({MAX_CONTEXT} chars)")
 
 index = json.loads((ROOT / "rules" / "index.json").read_text(encoding="utf-8"))["rules"]
 ids = [r["id"] for r in index]

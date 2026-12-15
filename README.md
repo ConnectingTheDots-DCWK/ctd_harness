@@ -25,7 +25,7 @@ The hooks act only in ConnectingTheDots repositories: a git remote under `Connec
 
 | Tier | What | When it enters context |
 |---|---|---|
-| Always-on | `context/core.md` | session start (and again after compaction) |
+| Always-on | `context/core.md`, and the current repository's part of `context/ecosystem.json` | session start (and again after compaction) |
 | Path-scoped | `rules/*.md`, mapped by `rules/index.json` | the first time a matching file is read or edited in a session |
 | On demand | `skills/*` | when the task calls for it; only the description is listed up front |
 | Zero context | hooks, `bin/`, `.pre-commit-hooks.yaml`, reusable workflows, `templates/` | never: they act instead of being read |
@@ -57,6 +57,8 @@ Each is a `bin/` command inside Claude sessions and a pre-commit hook id elsewhe
 | `ctd-mise-pin`, `ctd-doctor` | read a tool pin; check a contributor's setup |
 | `ctd-sync-labels` | sync a repository's labels from `labels.json` (default: the org set) through `gh` |
 | `ctd-repo-settings` | bring a repository's GitHub settings and `default` ruleset to the org baseline (`--apply`) |
+
+`ctd-ecosystem` is for Claude sessions and this repository only: `show [name]` prints how our projects connect, and `check` compares that map with GitHub.
 
 Reusable workflows: `secrets.yml`, `actions-lint.yml`, `release-notes.yml` (call them `@v0`). Starting configs for a repository are in `templates/`; the `ctd:repo-bootstrap` skill applies them.
 
