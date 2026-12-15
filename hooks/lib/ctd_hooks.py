@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Claude Code hooks of the ctd plugin.
 
-  session-start   adds context/core.md (always-on conventions); on compact or clear,
+  session-start   adds context/core.md (always-on conventions) and what depends on this
+                  repository (context/ecosystem.json); on compact or clear,
                   forgets which path-scoped rules were sent so they load again
   post-tool-use   after Read/Edit/Write of a file, adds every rules/*.md whose globs
                   (rules/index.json) match it, once per session; registered once per slot
@@ -29,6 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conventions  # noqa: E402
+import ctd_ecosystem  # noqa: E402
 import globmatch  # noqa: E402
 
 PLUGIN_ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parents[2])
@@ -72,6 +74,14 @@ def is_active(project: Path) -> bool:
         return PLUGIN_ID in settings.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
+
+
+def repo_name(project: Path) -> str | None:
+    """The repository's name on GitHub, from its `origin` (a fork keeps the name)."""
+    section = re.search(r'^\[remote "origin"\]([^\[]*)', _git_config(project), re.M)
+    url = re.search(r"^\s*url\s*=\s*(\S+)", section.group(1), re.M) if section else None
+    name = re.search(r"github\.com[:/][^/]+/([^/]+?)(?:\.git)?/?$", url.group(1), re.I) if url else None
+    return name.group(1) if name else None
 
 
 # ---------------------------------------------------------------- session state
@@ -123,6 +133,18 @@ def _project(event: dict) -> Path:
 
 # ---------------------------------------------------------------- session-start
 
+def _repo_block(project: Path) -> str | None:
+    """This repository's part of the ecosystem map; a broken map never costs the core text."""
+    name = repo_name(project)
+    if not name:
+        return None
+    try:
+        return ctd_ecosystem.repo_block(ctd_ecosystem.load(PLUGIN_ROOT / "context" / "ecosystem.json"), name)
+    except ctd_ecosystem.EcosystemError as exc:
+        print(f"ctd hook session-start: {exc}", file=sys.stderr)
+        return None
+
+
 def session_start(event: dict) -> None:
     source = event.get("source", "startup")
     if source in ("compact", "clear"):
@@ -133,7 +155,11 @@ def session_start(event: dict) -> None:
         return
     core = PLUGIN_ROOT / "context" / "core.md"
     if core.is_file():
-        _emit_context("SessionStart", core.read_text(encoding="utf-8")[:MAX_CONTEXT])
+        text = core.read_text(encoding="utf-8").rstrip()
+        block = _repo_block(_project(event))
+        if block:
+            text += f"\n\n{block}"
+        _emit_context("SessionStart", text[:MAX_CONTEXT])
 
 
 # ---------------------------------------------------------------- post-tool-use

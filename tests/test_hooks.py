@@ -63,6 +63,56 @@ class SessionStart(HookRunner):
         self.assertIn("Conventional Commits", self.context(self.run_hook("session-start", {"source": "startup"}, fork)))
 
 
+class RepositoryBlock(HookRunner):
+    def start(self, project, source="startup"):
+        return self.context(self.run_hook("session-start", {"source": source}, project))
+
+    def project(self, url, settings=None):
+        return make_project(Path(tempfile.mkdtemp(dir=self.tmp)), remote=url, settings=settings)
+
+    def test_names_what_depends_on_the_repository(self):
+        for url in ("git@github.com:ConnectingTheDots-DCWK/fl_nodes_v2.git",
+                    "https://github.com/ConnectingTheDots-DCWK/fl_nodes_v2",
+                    "https://github.com/ConnectingTheDots-DCWK/fl_nodes_v2.git"):
+            ctx = self.start(self.project(url))
+            self.assertIn("Conventional Commits", ctx)
+            self.assertIn("Used by Ripple Effect", ctx)
+
+    def test_again_after_compaction(self):
+        proj = self.project("git@github.com:ConnectingTheDots-DCWK/fl_nodes_v2.git")
+        self.assertIn("## This repository", self.start(proj))
+        self.assertIn("## This repository", self.start(proj, "compact"))
+
+    def test_fork_gets_the_block_of_its_parent(self):
+        fork = self.project("https://github.com/contributor/fl_panel.git",
+                            '{"enabledPlugins": {"ctd@connectingthedots": true}}')
+        self.assertIn("fl_panel: a library", self.start(fork))
+
+    def test_origin_decides_not_another_remote(self):
+        proj = self.project("git@github.com:ConnectingTheDots-DCWK/fl_panel.git")
+        with (proj / ".git" / "config").open("a", encoding="utf-8") as f:
+            f.write('[remote "other"]\n\turl = git@github.com:ConnectingTheDots-DCWK/saturn.git\n')
+        self.assertIn("fl_panel: a library", self.start(proj))
+
+    def test_repository_not_on_the_map_gets_the_core_only(self):
+        ctx = self.start(self.project("git@github.com:ConnectingTheDots-DCWK/demo.git"))
+        self.assertIn("Conventional Commits", ctx)
+        self.assertNotIn("## This repository", ctx)
+
+    def test_broken_map_keeps_the_core_and_says_so(self):
+        root = self.tmp / "plugin"
+        (root / "context").mkdir(parents=True)
+        (root / "context" / "core.md").write_text("the core", encoding="utf-8")
+        (root / "context" / "ecosystem.json").write_text("{", encoding="utf-8")
+        proj = self.project("git@github.com:ConnectingTheDots-DCWK/fl_panel.git")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CTD_", "CLAUDE_"))}
+        env.update(CLAUDE_PLUGIN_ROOT=str(root), CLAUDE_PLUGIN_DATA=str(self.data), CLAUDE_PROJECT_DIR=str(proj))
+        out = subprocess.run([sys.executable, str(HOOKS), "session-start"], input='{"source": "startup"}',
+                             capture_output=True, text=True, env=env, check=True)
+        self.assertEqual(self.context(json.loads(out.stdout)), "the core")
+        self.assertIn("ecosystem.json", out.stderr)
+
+
 class PostToolUse(HookRunner):
     def read(self, path, session="s1"):
         """Runs every slot, as hooks.json registers them, and merges what they add."""
