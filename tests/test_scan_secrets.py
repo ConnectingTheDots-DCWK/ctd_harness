@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -107,13 +108,98 @@ class ScanSecrets(unittest.TestCase):
                 self.assertEqual(self.run_scan("--all"), 2)
         self.assertIn("mise", "".join(c.args[0] for c in err.write.call_args_list))
 
+    def add_config(self, text="detectors: []\n"):
+        path = self.repo / "tool" / "trufflehog" / "config.yaml"
+        path.parent.mkdir(parents=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_config_reaches_every_mode(self):
+        self.add_config()
+        git(self.repo, "add", "-A")
+        for mode in (["--staged"], ["--since", "HEAD"], ["--all"]):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.run_scan(*mode), 0)
+                line = self.log.read_text(encoding="utf-8").splitlines()[0]
+                self.assertRegex(line, r"--config=\S*tool[/\\]trufflehog[/\\]config\.yaml")
+
+    def test_absent_config_adds_no_flag(self):
+        self.assertEqual(self.run_scan("--all"), 0)
+        self.assertNotIn("--config", self.log.read_text(encoding="utf-8"))
+
     def test_default_excludes_present(self):
         self.assertTrue(any("mise" in p for p in scan.load_excludes(self.repo)))
 
 
+# Assembled at run time, so the repository's own scan never meets a complete token.
+TOKEN = "ctdtest_" + "k3v9x2m7q4" * 2
+DETECTOR = '''\
+detectors:
+  - name: CtdTest
+    keywords: [ctdtest_]
+    regex:
+      token: '\\b(ctdtest_[a-z0-9]{20})\\b'
+'''
+
+
+class RealTruffleHog(unittest.TestCase):
+    """Runs the real scanner; CI sets CTD_REQUIRE_TRUFFLEHOG so it cannot be skipped there."""
+
+    def setUp(self):
+        if scan.find_trufflehog(scan.tool_env()) is None:
+            if os.environ.get("CTD_REQUIRE_TRUFFLEHOG"):
+                self.fail("trufflehog is required but not installed")
+            self.skipTest("trufflehog is not installed")
+        self.repo = Path(tempfile.mkdtemp())
+        git(self.repo, "init", "-q")
+        (self.repo / "a.txt").write_text(f"token = {TOKEN}\n", encoding="utf-8")
+
+    def scan_staged(self, config=None):
+        if config is not None:
+            path = self.repo / scan.CONSUMER_CONFIG
+            path.parent.mkdir(parents=True)
+            path.write_text(config, encoding="utf-8")
+        git(self.repo, "add", "-A")
+        return subprocess.run([sys.executable, str(ROOT / "bin" / "ctd-scan-secrets"), "--staged"],
+                              cwd=self.repo, capture_output=True, text=True, timeout=120)
+
+    def test_custom_detector_fires(self):
+        done = self.scan_staged(DETECTOR)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("CtdTest", done.stdout)
+
+    def test_without_config_the_token_is_unknown(self):
+        done = self.scan_staged()
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_broken_config_is_an_error(self):
+        done = self.scan_staged("detectors: [\n")
+        self.assertEqual(done.returncode, 2, done.stderr)
+
+
 class WorkflowAgreesWithHook(unittest.TestCase):
+    def workflow_args(self, with_config):
+        """Run the workflow's argument step in a scratch checkout and return the scanner arguments."""
+        text = (ROOT / ".github" / "workflows" / "secrets.yml").read_text(encoding="utf-8")
+        step = text[text.index("- name: Build scanner arguments"):text.index("- name: Scan the pushed")]
+        script = step.split("run: |\n", 1)[1]
+        work = Path(tempfile.mkdtemp())
+        (work / ".git").mkdir()
+        if with_config:
+            path = work / scan.CONSUMER_CONFIG
+            path.parent.mkdir(parents=True)
+            path.write_text("detectors: []\n", encoding="utf-8")
+        out = work / "output"
+        env = {**os.environ, "GITHUB_OUTPUT": str(out), "EXCLUDE_PATHS": "", "WANTED_VERSION": ""}
+        subprocess.run(["bash", "-e", "-c", script], cwd=work, env=env, check=True, timeout=60)
+        return re.search(r"^extra=(.*)$", out.read_text(encoding="utf-8"), re.M).group(1).split()
+
+    @unittest.skipIf(os.name == "nt", "the workflow runs on Linux only")
+    def test_ci_reads_the_same_config(self):
+        # Relative, because the action's container mounts the workspace elsewhere.
+        self.assertIn(f"--config={scan.CONSUMER_CONFIG.as_posix()}", self.workflow_args(True))
+        self.assertFalse([a for a in self.workflow_args(False) if a.startswith("--config")])
+
     def test_ci_excludes_match_the_hook(self):
-        import re
         text = (ROOT / ".github" / "workflows" / "secrets.yml").read_text(encoding="utf-8")
         block = text[text.index("printf '%s\\n'"):text.index('> "$excludes"')]
         self.assertEqual(re.findall(r"'(\(\^\|/\)[^']+)'", block), scan.DEFAULT_EXCLUDES)

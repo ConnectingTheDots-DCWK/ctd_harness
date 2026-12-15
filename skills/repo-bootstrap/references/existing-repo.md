@@ -9,7 +9,7 @@ List what each old script does, then tick it off against the template.
 | Old | Replaced by | Check before deleting |
 |---|---|---|
 | `tool/hook.sh` PATH wrapper | the template config's hook entries | the entries still find tools launched from an editor (mise shims on PATH); `GIT_DIR` handling is kept if worktrees are used |
-| `tool/trufflehog/` | the secret-scan hook and `security.yml` | same pinned version in `mise.toml`; the old `exclude.txt` entries are carried over, each with a reason |
+| `tool/trufflehog/` | the secret-scan hook and `security.yml` | same pinned version in `mise.toml`; only the scan script goes: `exclude.txt` stays, each entry with a reason, and custom detectors (often in `.trufflehog.yaml`) move to `tool/trufflehog/config.yaml` |
 | `mise_pin.sh` | `mise.toml` read by hooks and CI | every pin in the script appears in `mise.toml` |
 | doctor scripts | `ctd-doctor` | any repo-specific check moves into `tool/check.sh` or stays as a script |
 | pre_push scripts | pre-push hooks in the config, scoped by `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF` | build and tests still run on push; skip-with-message when a pin is absent |

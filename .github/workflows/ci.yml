@@ -30,6 +30,28 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
 
+  # The unit tests use a stand-in scanner; this job runs the real one.
+  secret-detectors:
+    name: custom secret detectors (TruffleHog)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Install the TruffleHog version secrets.yml falls back to
+        run: |
+          v="$(sed -nE 's/.*\$\{v:-([0-9.]+)\}.*/\1/p' .github/workflows/secrets.yml)"
+          id="$(docker create "ghcr.io/trufflesecurity/trufflehog:${v:?no fallback version found}")"
+          mkdir -p "$RUNNER_TEMP/bin"
+          docker cp "$id:/usr/bin/trufflehog" "$RUNNER_TEMP/bin/trufflehog"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: python -m unittest discover -s tests -p 'test_scan_secrets.py' -v
+        env:
+          CTD_REQUIRE_TRUFFLEHOG: "1"
+
   budget:
     runs-on: ubuntu-24.04
     steps:

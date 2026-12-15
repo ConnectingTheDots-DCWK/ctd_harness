@@ -7,6 +7,8 @@
 Excludes are regular expressions matched against repo-relative paths (TruffleHog's own
 --exclude-paths dialect): the built-in DEFAULT_EXCLUDES plus the lines of the optional
 consumer file tool/trufflehog/exclude.txt (blank lines and '#' comments ignored).
+The optional consumer file tool/trufflehog/config.yaml is passed as TruffleHog's --config, so
+a repository can add detectors for token formats of its own.
 Anything after '--' goes to trufflehog unchanged.
 
 Exit 0 clean, 1 secrets found, 2 trufflehog missing or failed to run. A scan is never
@@ -36,6 +38,7 @@ DEFAULT_EXCLUDES = [
     r"(^|/)uv\.lock$",
 ]
 CONSUMER_EXCLUDES = Path("tool/trufflehog/exclude.txt")
+CONSUMER_CONFIG = Path("tool/trufflehog/config.yaml")
 INSTALL_HINT = (
     "trufflehog is not installed, so nothing can be scanned for secrets.\n"
     "Install it at the version mise.toml pins: add `aqua:trufflesecurity/trufflehog` under\n"
@@ -53,6 +56,11 @@ def load_excludes(root: Path) -> list[str]:
             if line and not line.startswith("#"):
                 patterns.append(line)
     return patterns
+
+
+def config_args(root: Path) -> list[str]:
+    path = root / CONSUMER_CONFIG
+    return [f"--config={path}"] if path.is_file() else []
 
 
 def tool_env() -> dict[str, str]:
@@ -141,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = repo_root()
         patterns = load_excludes(root)
+        extra = [*config_args(root), *extra]
         with tempfile.TemporaryDirectory(prefix="ctd-scan-") as tmp:
             tmpdir = Path(tmp)
             exclude = write_exclude_file(patterns, tmpdir)
