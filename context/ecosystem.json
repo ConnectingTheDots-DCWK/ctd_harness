@@ -1,0 +1,58 @@
+{
+  "$comment": "The map of what ConnectingTheDots makes and how it connects; this file is public, so it names products and public repositories only. In a link, `from` depends on `to`, and `impact` says what a change in `to` means for `from`. `evidence` is the file in `from` that proves the link, or `public-site` when our public site is the source. `from: \"*\"` is every repository. Read it with `ctd-ecosystem show`, compare it with GitHub with `ctd-ecosystem check`.",
+  "nodes": [
+    { "id": "Ripple Effect", "kind": "product", "summary": "Branching narrative and game design tool; its source is closed. https://ripplefx.app" },
+    { "id": "Forktale", "kind": "product", "status": "in development", "summary": "Read, play and share branching stories." },
+
+    { "id": "fl_nodes_v2", "kind": "library", "summary": "Node-based UIs for Flutter." },
+    { "id": "fl_panel", "kind": "library", "summary": "Docking UIs for Flutter." },
+    { "id": "fl_crashpad", "kind": "library", "summary": "Native crash reports for Flutter, on Google Crashpad." },
+    { "id": "dart_read_time", "kind": "library", "summary": "Read time estimates in pure Dart." },
+    { "id": "game-rag", "kind": "library", "status": "pre-alpha", "summary": "Retrieval-augmented generation for games, in Rust." },
+    { "id": "saturn", "kind": "engine", "status": "being restored, role open", "summary": "C++23 game engine with a Flutter editor." },
+
+    { "id": "ripple_effect_js_ts_integration", "kind": "binding", "summary": "The Ripple Effect engine for JavaScript and TypeScript, on npm." },
+    { "id": "ripple_effect_dart_integration", "kind": "binding", "summary": "The Ripple Effect engine for Dart and Flutter, on pub.dev." },
+    { "id": "ripple_effect_csharp_integration", "kind": "binding", "summary": "The Ripple Effect engine for C#, on NuGet." },
+    { "id": "ripple_effect_c_cpp_integration", "kind": "binding", "summary": "The Ripple Effect engine for C and C++, through CMake." },
+
+    { "id": "ripple_engine_releases", "kind": "distribution", "summary": "Signed builds of the Ripple Effect engine; no source." },
+    { "id": "ripple_effect_releases", "kind": "distribution", "summary": "Linux builds of Ripple Effect, for Flathub to package; no source." },
+    { "id": "ripple_effect_docs", "kind": "docs", "summary": "The source of docs.ripplefx.app." },
+    { "id": "ripple_effect_support", "kind": "support", "summary": "Bugs, questions and feature requests for Ripple Effect." },
+    { "id": "ripple_effect_status", "kind": "support", "summary": "Uptime checks and status.ripplefx.app." },
+    { "id": "ripple_effect_translations", "kind": "support", "status": "archived", "summary": "Community translations of Ripple Effect." },
+
+    { "id": "ctd_harness", "kind": "tooling", "summary": "The conventions, hooks, templates and shared workflows of every repository." },
+    { "id": ".github", "kind": "tooling", "summary": "Organisation profile, community files, issue forms and labels." },
+
+    { "id": "NVRHI", "kind": "fork", "summary": "Fork of NVIDIA-RTX/NVRHI." },
+    { "id": "libmpv-scripts", "kind": "fork", "summary": "Fork of ales-drnz/libmpv-scripts, with an LGPL build of libmpv." },
+    { "id": "flathub", "kind": "fork", "summary": "Fork of flathub/flathub, for app submissions." },
+
+    { "id": "fl_nodes", "kind": "external", "status": "superseded by fl_nodes_v2", "summary": "The first node editor, on the maintainer's personal profile." }
+  ],
+  "links": [
+    { "from": "Ripple Effect", "to": "fl_nodes_v2", "relation": "uses", "evidence": "public-site", "impact": "a breaking change needs a follow-up in the app" },
+    { "from": "Ripple Effect", "to": "fl_panel", "relation": "uses", "evidence": "public-site", "impact": "a breaking change needs a follow-up in the app" },
+    { "from": "Ripple Effect", "to": "fl_crashpad", "relation": "uses", "evidence": "public-site", "impact": "a breaking change needs a follow-up in the app" },
+    { "from": "Ripple Effect", "to": "dart_read_time", "relation": "uses", "evidence": "public-site", "impact": "a breaking change needs a follow-up in the app" },
+
+    { "from": "ripple_effect_js_ts_integration", "to": "ripple_engine_releases", "relation": "pins", "evidence": "engine.json", "impact": "a new engine release needs the pin and digests moved, then a release" },
+    { "from": "ripple_effect_dart_integration", "to": "ripple_engine_releases", "relation": "pins", "evidence": "engine.json", "impact": "a new engine release needs the pin and digests moved, then a release" },
+    { "from": "ripple_effect_csharp_integration", "to": "ripple_engine_releases", "relation": "pins", "evidence": "engine.json", "impact": "a new engine release needs the pin and digests moved, then a release" },
+    { "from": "ripple_effect_c_cpp_integration", "to": "ripple_engine_releases", "relation": "pins", "evidence": "engine.json", "impact": "a new engine release needs the pin and digests moved, then a release" },
+
+    { "from": "ripple_engine_releases", "to": "Ripple Effect", "relation": "distributes", "evidence": "README.md", "impact": "each engine release is published here" },
+    { "from": "ripple_effect_releases", "to": "Ripple Effect", "relation": "distributes", "evidence": "README.md", "impact": "each Linux release is published here" },
+    { "from": "ripple_effect_docs", "to": "Ripple Effect", "relation": "documents", "evidence": "README.md", "impact": "a change users see needs its page updated" },
+    { "from": "ripple_effect_support", "to": "Ripple Effect", "relation": "supports", "evidence": "README.md", "impact": "a licence change needs its pointers checked" },
+    { "from": "ripple_effect_status", "to": "Ripple Effect", "relation": "monitors", "evidence": ".upptimerc.yml", "impact": "a moved or new service needs its check updated" },
+    { "from": "game-rag", "to": "Ripple Effect", "relation": "is part of", "evidence": "README.md", "impact": "no code depends on the other today" },
+
+    { "from": "saturn", "to": "fl_nodes", "relation": "uses", "evidence": ".gitmodules", "impact": "its editor has not moved to fl_nodes_v2" },
+
+    { "from": "*", "to": "ctd_harness", "relation": "uses", "evidence": ".claude/settings.json", "impact": "a release reaches them as the plugin, the hooks at their pinned rev and the workflows at v0" },
+    { "from": "ctd_harness", "to": ".github", "relation": "uses", "evidence": "hooks/lib/ctd_sync_labels.py", "impact": "labels.json is the default set ctd-sync-labels applies" }
+  ]
+}
