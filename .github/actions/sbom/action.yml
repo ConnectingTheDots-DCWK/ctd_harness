@@ -1,0 +1,47 @@
+# Writes the SBOM of one platform's build, described by the caller's
+# tool/sbom/sbom.json (format: skills/supply-chain/references/sbom.md).
+#
+# An action and not a reusable workflow, because it reads what the build left on
+# disk: call it in the build job, after the build. Uses the package managers the
+# build already used; installs nothing.
+#
+# Caller: uses: ConnectingTheDots-DCWK/ctd_harness/.github/actions/sbom@v0
+name: SBOM
+description: Write the CycloneDX SBOM of a product's build
+inputs:
+  platform:
+    description: "linux-x64, linux-arm64, windows-x64, windows-arm64, macos-x64, macos-arm64, android-arm64 or ios-arm64"
+    required: true
+  version:
+    description: Version of the product being built.
+    required: true
+  bundle:
+    description: Directory of the built app. Native binaries in it that nobody declared fail the step.
+    default: ""
+  config:
+    description: The product's description.
+    default: tool/sbom/sbom.json
+  out:
+    description: Directory the SBOM is written to.
+    default: dist
+outputs:
+  file:
+    description: Path of the SBOM, relative to the workspace.
+    value: ${{ steps.generate.outputs.file }}
+runs:
+  using: composite
+  steps:
+    - id: generate
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        VERSION: ${{ inputs.version }}
+        BUNDLE: ${{ inputs.bundle }}
+        CONFIG: ${{ inputs.config }}
+        OUT: ${{ inputs.out }}
+      run: |
+        python="$(command -v python3 || command -v python)"
+        args=(--platform "$PLATFORM" --version "$VERSION" --config "$CONFIG" --out "$OUT")
+        if [ -n "$BUNDLE" ]; then args+=(--bundle "$BUNDLE"); fi
+        file="$("$python" "$GITHUB_ACTION_PATH/../../../bin/ctd-sbom" generate "${args[@]}")"
+        echo "file=${file//\\//}" >> "$GITHUB_OUTPUT"

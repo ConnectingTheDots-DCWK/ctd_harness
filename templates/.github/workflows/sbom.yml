@@ -1,0 +1,19 @@
+# For products only (tool/sbom/sbom.json): known vulnerabilities in the latest
+# release, weekly. Advisories appear after a release too.
+# The release workflow generates the SBOMs and scans them before publishing.
+name: SBOM
+
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    uses: ConnectingTheDots-DCWK/ctd_harness/.github/workflows/sbom-scan.yml@v0
+    # with:
+    #   release-repo: owner/name   # when releases are published in another repository
+    #   tag-prefix: engine-v       # when the repository releases several units
