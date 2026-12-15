@@ -10,6 +10,7 @@
 - **Breaking changes are flagged** with a leading `**Breaking:**` and, where possible, the migration in one line.
 - **Deprecations say what replaces the symbol** and, when known, the release that removes it.
 - **Security entries describe the effect and the fixed version**, never exploit detail.
+- **An outside contributor is credited at the end of their entry**, `(by @handle)` or the name they prefer; the maintainer's and Claude's own work carries no credit. A contribution we reworked still names its author.
 - **The entry is added in the same PR as the user-noticeable change**, not reconstructed at release time.
 - **Only one `CHANGELOG.md` is the source of truth** per released unit; release notes are extracted from it, never rewritten by hand.
 - **British English, no emoji, no PR or issue numbers as the only description**; a link is allowed after the sentence.
@@ -22,7 +23,7 @@
 - `Client.retry` accepts a `backoff` callback (default: exponential).
 
 ### Fixed
-- `Parser.parse` no longer throws on an empty input.
+- `Parser.parse` no longer throws on an empty input (by @contributor).
 
 ### Removed
 - **Breaking:** `Config.legacyMode`; remove it from your configuration.
