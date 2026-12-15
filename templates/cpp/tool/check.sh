@@ -9,7 +9,8 @@
 #
 # Locally every tool is mise.toml's, through tool/hook.sh (mise's shims first).
 # In CI (`CI` set) the workflow has installed the same pins, and the tools are the
-# ones on PATH; CI also turns warnings into errors (CTD_WARNINGS_AS_ERRORS).
+# ones on PATH; CI also turns warnings into errors (CTD_WARNINGS_AS_ERRORS) and
+# leaves out /Qspectre, whose libraries CI images lack (CTD_MSVC_SPECTRE).
 #
 # A build needs vcpkg (VCPKG_ROOT). Locally a missing VCPKG_ROOT skips the build
 # with a message; in CI it fails.
@@ -45,9 +46,19 @@ format() {
 test_preset() {
   local preset=${1:-$default_preset}
   has_vcpkg "$preset" || return 0
-  "${r[@]}" cmake --preset "$preset" ${CI:+-DCTD_WARNINGS_AS_ERRORS=ON}
+  "${r[@]}" cmake --preset "$preset" ${CI:+-DCTD_WARNINGS_AS_ERRORS=ON -DCTD_MSVC_SPECTRE=OFF}
+  flags_applied "$preset"
   "${r[@]}" cmake --build --preset "$preset"
   "${r[@]}" ctest --preset "$preset"
+}
+
+# Passing tests do not show that ctd_configure_target() reached the compiler: a broken
+# frontend test emits no flags and everything stays green. The compile database must
+# carry the warning set (multi-config Visual Studio trees have none and are skipped).
+flags_applied() {
+  local db="out/build/$1/compile_commands.json"
+  [[ -f "$db" ]] || return 0
+  grep -q -e '-Wall' -e '/W4' "$db" || die "no -Wall or /W4 in $db: ctd_configure_target() emitted no flags"
 }
 
 # mise.toml's clang-tidy, never a system one: a newer LLVM reports more.

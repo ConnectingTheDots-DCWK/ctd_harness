@@ -43,6 +43,14 @@ repos:
   #       entry: bash tool/hook.sh cmake-format --check
   #       language: system
   #       types: [cmake]
+  #     # Typographic punctuation in source: an editor or a model pasted prose. pygrep
+  #     # matches bytes, so a character class ([—–…]) splits UTF-8 and also matches €
+  #     # or ✕, and \u escapes are a pattern error: alternate the literal characters.
+  #     - id: no-typographic-unicode
+  #       name: no typographic punctuation in source
+  #       entry: '(—|–|…|‘|’|“|”)'
+  #       language: pygrep
+  #       types_or: [c, c++]
 
   - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
     rev: v0.1.5   # keep current with `pre-commit autoupdate`

@@ -6,15 +6,19 @@ Applies to C and C++ sources, headers and CMake files. Templates: `templates/cpp
 - **`.clang-tidy` uses a trimmed allow-list** (`-*`, then `clang-analyzer-*`, `bugprone-*`, `performance-*` and a few `modernize-`, `misc-` and `readability-` checks) with `WarningsAsErrors: '*'`, so every enabled check is one someone acts on. Replacing a repo's broad existing `.clang-tidy` with it is the owner's decision, not a template copy.
 - **`HeaderFilterRegex` is limited to the project's own headers**, keeping vendored code out of the report.
 - **clang-tidy runs in CI on one Clang leg**, over the compile database of a built preset, not on every matrix entry.
+- **Source holds no typographic punctuation** (em and en dashes, ellipses, curly quotes), checked by a `pygrep` hook. pygrep matches bytes: alternate the literal characters, never a character class or `\u` escapes.
 - **Whitespace, line-ending and end-of-file checks run in pre-commit**; line endings follow the shared `.gitattributes` baseline (ctd git hook config rule).
 
 ## Build types and flags
-- **Four build types: `Debug` (debugger), `Dev` (-O2 with debug info and frame pointers, the daily build), `Release` (hardened, LTO) and `Sanitizers` (ASan + UBSan; ASan on MSVC).** `cmake/BuildTypes.cmake` declares them and maps `Dev` to prebuilt dependencies' Release and `Sanitizers` to their Debug.
+- **Four build types: `Debug` (debugger), `Dev` (-O2 with debug info and frame pointers, the daily build), `Release` (hardened, LTO) and `Sanitizers` (ASan + UBSan, or TSan with `CTD_SANITIZER=thread`, since the two cannot share a build; ASan only on MSVC).** `cmake/BuildTypes.cmake` declares them and maps `Dev` to prebuilt dependencies' Release and `Sanitizers` to their Debug.
 - **Flags are applied per target with `ctd_configure_target(<target>)`, never globally**, so vendored code never gets them.
 - **The warning set is the same in every build type:** a warning only Release shows is found late. GCC/Clang: `-Wall -Wextra -Wpedantic -Wformat=2 -Wshadow -Wundef -Wcast-qual -Wdouble-promotion -Wconversion -Wsign-conversion`, plus `-Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast` for C++ only (`$<COMPILE_LANGUAGE:CXX>`). MSVC: `/W4 /permissive- /Zc:preprocessor /Zc:__cplusplus` plus the `/w14xxx` set.
 - **Warnings-as-errors is an opt-in option** (`CTD_WARNINGS_AS_ERRORS`, through the `COMPILE_WARNING_AS_ERROR` target property): CI turns it on, consumers are never forced into it.
-- **Release hardening:** `-fstack-protector-strong`, `-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2`, `-z relro -z now` on Linux, `/sdl /guard:cf` on MSVC; position-independent code and hidden visibility (exports through an export header) in every build type; LTO through `INTERPROCEDURAL_OPTIMIZATION_RELEASE`.
+- **Release hardening:** `-fstack-protector-strong`, `-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2`, `-z relro -z now` on Linux; `/sdl /guard:cf`, and `/Qspectre` behind `CTD_MSVC_SPECTRE` (off in CI, whose images lack the Spectre-mitigated libraries), on MSVC. LTO through `INTERPROCEDURAL_OPTIMIZATION_RELEASE`.
+- **Position independence comes from `POSITION_INDEPENDENT_CODE` plus `check_pie_supported()`:** `-fPIC` for libraries, `-fPIE` and `-pie` for executables. A raw `-fPIE` flag, appended after CMake's `-fPIC`, wins and breaks every shared library. Hidden visibility with inlines hidden in every build type; exports go through an export header.
+- **The MSVC frontend is tested with `MSVC`, not the compiler id:** clang-cl reports `Clang` and sets `MSVC`. cl-only flags (`/Zc:preprocessor`, `/Qspectre`) are gated on `$<CXX_COMPILER_ID:MSVC>`; `/EHsc` is explicit; `_CRT_SECURE_NO_WARNINGS` and `_CRT_NONSTDC_NO_WARNINGS` are defined, because `/sdl` makes C4996 an error for portable CRT calls.
 - **`/RTC1` is never combined with `/fsanitize=address`;** the MSVC runtime comes from `CMAKE_MSVC_RUNTIME_LIBRARY`, not a hand-written `/MD` flag.
+- **Passing tests do not show the flags were applied:** a broken frontend test emits none and everything stays green. `tool/check.sh` fails when the compile database lacks `-Wall` or `/W4`.
 - **Emscripten's compiler id is `Clang`:** test `EMSCRIPTEN` before the compiler id, or its `-s` settings never apply.
 - **Quote `#` in compiler flags** so CMake does not treat it as a comment.
 

@@ -6,7 +6,7 @@
 #   Debug       -O0, full debug info, assertions; the debugger's build
 #   Dev         -O2 with debug info and frame pointers; the daily build
 #   Release     -O3, hardened, link-time optimised; what ships
-#   Sanitizers  ASan + UBSan (MSVC: ASan), what the sanitiser presets build
+#   Sanitizers  ASan + UBSan, or TSan (CTD_SANITIZER); MSVC: ASan only
 #
 # Usage, in the top-level CMakeLists.txt after project():
 #
@@ -47,9 +47,27 @@ set(CMAKE_MAP_IMPORTED_CONFIG_SANITIZERS Debug "")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug,Sanitizers>:Debug>DLL")
 
 option(CTD_WARNINGS_AS_ERRORS "Treat warnings in this project's own targets as errors (CI)" OFF)
+# ASan and TSan cannot share a build, so the Sanitizers build type runs one of them.
+set(CTD_SANITIZER address CACHE STRING "Sanitizer of the Sanitizers build type: address or thread")
+set_property(CACHE CTD_SANITIZER PROPERTY STRINGS address thread)
+if(NOT CTD_SANITIZER MATCHES "^(address|thread)$")
+    message(FATAL_ERROR "CTD_SANITIZER '${CTD_SANITIZER}' is not one of: address thread")
+endif()
+if(MSVC AND CTD_SANITIZER STREQUAL "thread")
+    message(
+        FATAL_ERROR "MSVC has no thread sanitizer; build CTD_SANITIZER=thread with Clang or GCC")
+endif()
+# /Qspectre links the Spectre-mitigated runtime, an optional Visual Studio component
+# that CI images lack: on for developers and releases, off in CI (tool/check.sh).
+option(CTD_MSVC_SPECTRE "Build Release with /Qspectre (needs the Spectre-mitigated libraries)" ON)
 
 include(CheckIPOSupported)
 check_ipo_supported(RESULT _ctd_ipo OUTPUT _ctd_ipo_output LANGUAGES CXX)
+# POSITION_INDEPENDENT_CODE gives libraries -fPIC and executables -fPIE, and with this
+# check executables also link with -pie. A raw -fPIE flag is never added: appended
+# after CMake's -fPIC it wins, and a shared library then fails to link.
+include(CheckPIESupported)
+check_pie_supported(LANGUAGES C CXX)
 
 function(ctd_configure_target target)
     string(MAKE_C_IDENTIFIER "${PROJECT_NAME}" _prefix)
@@ -69,12 +87,19 @@ function(ctd_configure_target target)
     # <PROJECT>_DEBUG_BUILD, <PROJECT>_DEV_BUILD, <PROJECT>_RELEASE_BUILD, <PROJECT>_SANITIZERS_BUILD
     target_compile_definitions(${target} PRIVATE "${_prefix}_$<UPPER_CASE:$<CONFIG>>_BUILD")
 
+    # MSVC is set for both cl and clang-cl; clang-cl's compiler id is Clang, so the
+    # frontend is tested with MSVC, and cl-only flags with the id.
     if(MSVC)
+        set(_cl "$<CXX_COMPILER_ID:MSVC>")
+        # /sdl turns C4996 (portable CRT calls such as fopen) into errors.
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS
+                                                     _CRT_NONSTDC_NO_WARNINGS)
         target_compile_options(
             ${target}
             PRIVATE /W4
                     /permissive-
-                    /Zc:preprocessor
+                    $<$<COMPILE_LANGUAGE:CXX>:/EHsc>
+                    $<${_cl}:/Zc:preprocessor>
                     /Zc:__cplusplus
                     /w14265 # class has virtual functions but a non-virtual destructor
                     /w14640 # thread-unsafe static member initialisation
@@ -85,6 +110,7 @@ function(ctd_configure_target target)
                     /Zi>
                     $<$<CONFIG:Release>:/sdl
                     /guard:cf>
+                    $<$<AND:$<CONFIG:Release>,$<BOOL:${CTD_MSVC_SPECTRE}>,${_cl}>:/Qspectre>
                     # No /RTC1 here: it is incompatible with /fsanitize=address.
                     $<$<CONFIG:Sanitizers>:/fsanitize=address
                     /Od
@@ -96,6 +122,11 @@ function(ctd_configure_target target)
     endif()
 
     # GCC, Clang, AppleClang and Emscripten (whose compiler id is Clang).
+    if(CTD_SANITIZER STREQUAL "thread")
+        set(_san -fsanitize=thread)
+    else()
+        set(_san -fsanitize=address,undefined -fno-sanitize-recover=undefined)
+    endif()
     target_compile_options(
         ${target}
         PRIVATE -Wall
@@ -118,9 +149,8 @@ function(ctd_configure_target target)
                 -g
                 -fno-omit-frame-pointer
                 -fno-optimize-sibling-calls
-                -fsanitize=address,undefined
-                -fno-sanitize-recover=undefined>)
-    target_link_options(${target} PRIVATE $<$<CONFIG:Sanitizers>:-fsanitize=address,undefined>)
+                ${_san}>)
+    target_link_options(${target} PRIVATE $<$<CONFIG:Sanitizers>:${_san}>)
 
     if(EMSCRIPTEN)
         target_link_options(
