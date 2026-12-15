@@ -1,6 +1,6 @@
 ---
 name: supply-chain
-description: Use when hardening or setting up CI supply chain: action pinning, zizmor, TruffleHog, OIDC publishing, digests, SECURITY.md, licence notices, Dependabot.
+description: Use when hardening or setting up CI supply chain: action pinning, zizmor, TruffleHog, OIDC publishing, digests, SECURITY.md, licence notices, SBOM, Dependabot.
 ---
 
 # Supply-chain hardening
@@ -73,6 +73,15 @@ Work through the sections that apply. Each ends with the check that holds the ru
 5. Dependencies tied to generated code are ignored in every ecosystem with a comment on when to lift the ignore, and bumped by hand together.
 6. Lockfiles are committed for applications and CI uses frozen installs (`--locked`, `--frozen-lockfile`, `npm ci`).
 
+## 9. SBOM and vulnerability scan (products only)
+
+1. A product describes what it ships in `tool/sbom/sbom.json`: the packages of each stack, and every prebuilt native library with version, licence and the file that pins it. Libraries and bindings have none.
+2. The release build runs the `sbom` action per platform and attaches the result to the release. It fails on anything undeclared rather than writing an incomplete list.
+3. `sbom-scan.yml` runs before publishing and weekly on the latest release; high or above fails. An accepted finding carries a reason.
+4. "Not scanned" in the report is not "clean": those packages are followed by hand.
+
 ## References
+
+- `references/sbom.md`: the config, the workflow steps, acting on a finding.
 
 - `references/release-integrity.md`: release order, rollback, archive checks.
