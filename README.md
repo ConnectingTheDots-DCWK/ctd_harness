@@ -48,7 +48,7 @@ Each is a `bin/` command inside Claude sessions and a pre-commit hook id elsewhe
 | Command | Checks or does |
 |---|---|
 | `ctd-check-commit-msg`, `ctd-check-branch` | commit subject and branch name conventions |
-| `ctd-scan-secrets` | TruffleHog over staged changes, a range or the whole history |
+| `ctd-scan-secrets` | TruffleHog over staged changes, a range or the whole history, with the repository's own detectors from `tool/trufflehog/config.yaml` |
 | `ctd-pre-push` | runs the checks `tool/pre_push.json` maps to the changed paths |
 | `ctd-lint-claude-md` | CLAUDE.md size caps and links |
 | `ctd-check-changelog` | changelog structure; `--release <ver>` prints a version's notes |
