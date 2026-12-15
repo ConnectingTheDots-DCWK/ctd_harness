@@ -30,7 +30,8 @@ Details: `references/flow.md` (branches, tags, merge rules), `references/integri
 11. **Inspect the draft.** A human checks assets, digests and notes before anything is published.
 12. **Publish** from CI, using OIDC / trusted publishing wherever the registry supports it; no long-lived tokens when avoidable. Then publish the draft release.
 13. **Verify as a consumer.** Install the published artefact into a throwaway project (or upgrade over the previous version on a clean machine) and run it.
-14. **Forward-merge** `main` into any open release branch with a merge commit (see flow reference).
+14. **Name the follow-ups.** `ctd-ecosystem show <repo>` lists what depends on this one; say in the summary what each needs now (`ctd:organisation`).
+15. **Forward-merge** `main` into any open release branch with a merge commit (see flow reference).
 
 ## Rollback
 

@@ -22,6 +22,8 @@ Templates live in `${CLAUDE_PLUGIN_ROOT}/templates`. Report each step as run or 
 11. **Verify** with `references/verification.md`: `ctd-doctor` and the repo's own check command, then paste results into the PR.
 12. **PR:** title follows the commit convention (`chore(harness): 🔧 adopt the ctd harness`); body lists templates adopted, files deleted with their replacements, deliberate deviations and what was not run. Merge with a **merge commit** (a rollout PR is several commits), only when asked. The PR itself touches no settings; secrets and org settings are never changed by the tools.
 
+A public repo is also added to the harness's map, `context/ecosystem.json`, with its links (`ctd:organisation`): a PR of its own there.
+
 ## New repo
 
 Follow `references/new-repo.md`: decide name, visibility, languages and licence with the user; read the language rules before scaffolding (they otherwise load only once a matching file is touched); create the repo with `gh`; a root commit with README and licence; then this flow on `chore/bootstrap-repo` with nothing to remove; labels right away, settings and ruleset after the bootstrap PR merges.
