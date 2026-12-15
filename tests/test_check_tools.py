@@ -78,6 +78,18 @@ class LintClaudeMd(Tmp):
         self.assertIn("path does not exist: src/gone.py", out)
         self.assertEqual(out.count("\n"), 2)
 
+    def test_imports_resolve_from_the_importing_file(self):
+        self.write("src/m/CLAUDE.md", "# m\n")
+        self.write("include/p/m/CLAUDE.md", "@../../../src/m/CLAUDE.md\n")
+        self.write("include/p/n/CLAUDE.md", "@../../src/n/CLAUDE.md\n")
+        self.write("CLAUDE.md", "Uses @types/node, mails a@b.org; `@../x/gone` is code. @docs/gone.md\n")
+        out = run(lint.main, [], self.root)[1]
+        self.assertIn("include/p/n/CLAUDE.md:1: import target does not exist: @../../src/n/CLAUDE.md", out)
+        self.assertIn("CLAUDE.md:1: import target does not exist: @docs/gone.md", out)
+        self.assertNotIn("include/p/m/", out)
+        for ok in ("types/node", "b.org", "x/gone"):
+            self.assertNotIn(ok, out)
+
     def test_ordered_list_items_are_not_paragraphs(self):
         long = " ".join(["word"] * 120)
         self.write("CLAUDE.md", f"1. {long}\n2. {long}\n")

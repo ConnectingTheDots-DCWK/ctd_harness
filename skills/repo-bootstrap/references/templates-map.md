@@ -19,7 +19,11 @@ A published Dart package with a `.pubignore` also lists `tool/`, `mise.toml` and
 | `rust/workspace-lints.toml` | Rust workspace | merge into the root `Cargo.toml` `[workspace.lints]`; members opt in with `lints.workspace = true` |
 | `rust/rust-toolchain.toml` | Rust | the single toolchain pin |
 | `csharp/Directory.Build.props` | C# | repo root |
-| `cpp/.clang-tidy`, `cpp/.clang-format` | C / C++ | repo root |
+| `cpp/.clang-tidy`, `cpp/.clang-format`, `cpp/.cmake-format.yaml` | C / C++ | repo root; set `Standard` and `HeaderFilterRegex` for the repo |
+| `cpp/CMakePresets.json` | C / C++ with CMake | repo root; keep the platforms the repo supports |
+| `cpp/cmake/BuildTypes.cmake` | C / C++ with CMake | `include()` after `project()`; `ctd_configure_target()` on each own target |
+| `cpp/tool/check.sh` | C / C++ with CMake | `tool/check.sh`; adjust `sources` and `default_preset` |
+| `cpp/.github/workflows/ci.yml` | C / C++ with CMake and vcpkg | `.github/workflows/ci.yml`; add system packages and platform legs |
 | `python/ruff.toml` | Python | repo root, or the package that holds Python |
 
 A template that does not exist yet is reported, not invented. Where the repo has a stricter setting than the template, keep it and note it in the PR.

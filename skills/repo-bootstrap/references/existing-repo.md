@@ -39,3 +39,11 @@ Run the `ctd:claude-md-authoring` slimming procedure: delete what `context/core.
 - **Leave `ctd-check-version` out when the version lives in a custom MSBuild property** (`<RippleVersion>`); the tool reads `<Version>` only.
 - **Paths in another repository** (a parent of a submodule, an engine source tree) are declared with `<!-- ctd-external-paths: apps/ packages/ -->` in that CLAUDE.md; `../` paths that leave the repo are skipped on their own.
 - **Sharding CLAUDE.md moves text, it does not rewrite it:** sections go verbatim into module files with the module header; only what the conventions already say is dropped, and the PR lists it.
+- **Existing LFS patterns broader than the rule allows** (a bare `*.png`) are not narrowed by editing `.gitattributes`: files already in LFS would then check out as pointer text. Keep the pattern with a comment saying why and naming the follow-up, or move the files out deliberately with `git lfs migrate export --include=<pattern> --everything` (a history rewrite, only when asked) and then narrow it.
+- **A generated file written into the source tree** (`configure_file` beside its `.in`) is moved to the binary directory rather than excluded from the whitespace hooks; until it moves, the hook exclude names the generator.
+
+## C and C++
+
+- **Compare the repo's build types, flags and presets with `templates/cpp/` before copying:** keep whatever is stricter, port the rest into `cmake/BuildTypes.cmake` and `CMakePresets.json`, and list the differences in the PR.
+- **A broad existing `.clang-tidy` stays until the owner decides;** the trimmed template is stricter in practice, and switching surfaces findings. Check `CheckOptions` keys are options, not check names, which do nothing.
+- **Replacing the runner's vcpkg with one bootstrapped at the baseline** can change the CMake that builds ports; run the CI job once before merging.

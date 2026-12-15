@@ -1,0 +1,91 @@
+# Template: .github/workflows/ci.yml for a CMake + vcpkg repository (rules/lang-cpp.md).
+# Format, then build and test on every pull request and on main, through
+# tool/check.sh, the same entry the hooks run. One Clang leg runs the sanitisers
+# and clang-tidy; add Windows, macOS or Emscripten legs as the repo supports them.
+#
+# Tool versions are mise.toml's (CMake, Ninja, clang-format, clang-tidy, cmakelang).
+# vcpkg is bootstrapped at the registry baseline commit in vcpkg-configuration.json,
+# never the runner's preinstalled copy: the commit pins the ports, the vcpkg tool
+# and the CMake that builds the ports, and Dependabot moves all three together.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          install_args: python aqua:astral-sh/uv pipx:clang-format pipx:cmakelang
+      - run: bash tool/check.sh format
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: linux-debug }
+          - { preset: clang-sanitizers, tidy: true }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Submodules the build needs, by explicit path in a step, rather than all of them.
+
+      # System packages the build links against, e.g.:
+      # - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libx11-dev
+
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          install_args: aqua:Kitware/CMake aqua:ninja-build/ninja
+
+      - name: Bootstrap vcpkg at the baseline commit
+        run: |
+          commit=$(jq -r '."default-registry".baseline' vcpkg-configuration.json)
+          git init -q "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" fetch -q --depth 1 https://github.com/microsoft/vcpkg.git "$commit"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q FETCH_HEAD
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+
+      # Built ports, keyed on the manifest and the baseline (which is also the tool pin).
+      - uses: actions/cache@v6
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ matrix.preset }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: vcpkg-${{ runner.os }}-${{ matrix.preset }}-
+
+      - name: Configure, build and test
+        run: VCPKG_ROOT="$RUNNER_TEMP/vcpkg" bash tool/check.sh test "$PRESET"
+        env:
+          PRESET: ${{ matrix.preset }}
+
+      # mise.toml's clang-tidy, not the image's: a newer LLVM reports more, and the
+      # version moves on purpose rather than with a runner update.
+      - name: clang-tidy
+        if: matrix.tidy
+        run: |
+          mise install python aqua:astral-sh/uv pipx:clang-tidy
+          mise exec -- bash tool/check.sh tidy "$PRESET"
+        env:
+          PRESET: ${{ matrix.preset }}

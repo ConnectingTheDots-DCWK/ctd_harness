@@ -35,6 +35,13 @@ if [ -x "${HOME:-}/.dotnet/dotnet" ]; then PATH="${HOME:-}/.dotnet:$PATH"; fi
 ensure fvm "${HOME:-}/fvm/bin" "${HOME:-}/.pub-cache/bin" /opt/homebrew/bin /usr/local/bin
 ensure node "${HOME:-}/.volta/bin" "${HOME:-}/n/bin" /opt/homebrew/bin /usr/local/bin
 ensure pnpm "${PNPM_HOME:-${HOME:-}/.local/share/pnpm}" "${HOME:-}/.volta/bin" "${HOME:-}/n/bin" /opt/homebrew/bin /usr/local/bin
+# C and C++: mise's pins come first through the shims above; these find a copy
+# installed another way (Homebrew's LLVM is keg-only, so it is not on PATH).
+ensure cmake /opt/homebrew/bin /usr/local/bin /Applications/CMake.app/Contents/bin
+ensure ninja /opt/homebrew/bin /usr/local/bin
+ensure clang-format /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin
+# A tool that comes with an SDK rather than a package manager, e.g. the Vulkan SDK's glslc.
+ensure glslc "${VULKAN_SDK:-/nonexistent}/bin"
 ensure trufflehog "${HOME:-}/.local/bin" /opt/homebrew/bin /usr/local/bin "${HOME:-}/go/bin"
 export PATH
 

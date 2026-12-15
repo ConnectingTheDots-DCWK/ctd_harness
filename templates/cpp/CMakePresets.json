@@ -1,0 +1,97 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "Template: CMakePresets.json at the repo root (rules/lang-cpp.md). Every preset builds in out/build/<preset>; vcpkg comes from VCPKG_ROOT in manifest mode. Keep the platforms the repo supports and delete the rest; add macOS as a copy of the Linux block with a Darwin condition.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "installDir": "${sourceDir}/out/install/${presetName}",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_MANIFEST_MODE": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "linux-base",
+      "hidden": true,
+      "inherits": "base",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    { "name": "linux-debug", "inherits": "linux-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
+    { "name": "linux-dev", "inherits": "linux-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Dev" } },
+    { "name": "linux-release", "inherits": "linux-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    {
+      "name": "clang-sanitizers",
+      "description": "ASan + UBSan with Clang; also the clang-tidy leg's compile database.",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Sanitizers"
+      }
+    },
+    {
+      "name": "clang-tsan",
+      "description": "ThreadSanitizer with Clang; ASan and TSan cannot share a build.",
+      "inherits": "clang-sanitizers",
+      "cacheVariables": { "CTD_SANITIZER": "thread" }
+    },
+    {
+      "name": "windows-multi",
+      "description": "One multi-config Visual Studio build tree for every build type.",
+      "inherits": "base",
+      "generator": "Visual Studio 18 2026",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Dev;Release;Sanitizers",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "OFF"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "emscripten-base",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+        "VCPKG_TARGET_TRIPLET": "wasm32-emscripten"
+      }
+    },
+    { "name": "emscripten-debug", "inherits": "emscripten-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
+    { "name": "emscripten-dev", "inherits": "emscripten-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Dev" } },
+    { "name": "emscripten-release", "inherits": "emscripten-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } }
+  ],
+  "buildPresets": [
+    { "name": "linux-debug", "configurePreset": "linux-debug" },
+    { "name": "linux-dev", "configurePreset": "linux-dev" },
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "clang-sanitizers", "configurePreset": "clang-sanitizers" },
+    { "name": "clang-tsan", "configurePreset": "clang-tsan" },
+    { "name": "windows-debug", "configurePreset": "windows-multi", "configuration": "Debug" },
+    { "name": "windows-dev", "configurePreset": "windows-multi", "configuration": "Dev" },
+    { "name": "windows-release", "configurePreset": "windows-multi", "configuration": "Release" },
+    { "name": "msvc-sanitizers", "configurePreset": "windows-multi", "configuration": "Sanitizers" },
+    { "name": "emscripten-debug", "configurePreset": "emscripten-debug" },
+    { "name": "emscripten-dev", "configurePreset": "emscripten-dev" },
+    { "name": "emscripten-release", "configurePreset": "emscripten-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "test-base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    { "name": "linux-debug", "inherits": "test-base", "configurePreset": "linux-debug" },
+    { "name": "linux-dev", "inherits": "test-base", "configurePreset": "linux-dev" },
+    { "name": "linux-release", "inherits": "test-base", "configurePreset": "linux-release" },
+    { "name": "clang-sanitizers", "inherits": "test-base", "configurePreset": "clang-sanitizers" },
+    { "name": "clang-tsan", "inherits": "test-base", "configurePreset": "clang-tsan" },
+    { "name": "windows-debug", "inherits": "test-base", "configurePreset": "windows-multi", "configuration": "Debug" },
+    { "name": "windows-release", "inherits": "test-base", "configurePreset": "windows-multi", "configuration": "Release" },
+    { "name": "msvc-sanitizers", "inherits": "test-base", "configurePreset": "windows-multi", "configuration": "Sanitizers" }
+  ]
+}

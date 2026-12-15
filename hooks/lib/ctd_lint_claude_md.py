@@ -13,7 +13,9 @@ checked. Paths into another repository are declared with a comment listing their
 Paths git ignores (`.cache/models/`, `out/`) exist only after a step and are not checked.
 
 Also checked (fenced code is ignored): relative markdown links and path-like backticked
-tokens resolve; "as of <date>" and "wave N" history narration; bare `#123` issue
+tokens resolve; `@path` imports resolve from the importing file's directory (Claude Code's
+import syntax; only a path starting `./` or `../`, or one ending `.md`, is taken for one, so
+`@types/node` is not); "as of <date>" and "wave N" history narration; bare `#123` issue
 references; emoji; paragraphs over 100 words (the rule says about 80).
 
 Output `file:line: message`; exit 1 when anything is reported, 2 on usage errors.
@@ -37,6 +39,7 @@ _KIND_OVERRIDE = re.compile(r"<!--\s*ctd-kind:\s*(root|module|package)\s*-->")
 _EXTERNAL = re.compile(r"<!--\s*ctd-external-paths:\s*(.*?)\s*-->")
 _LINK = re.compile(r"(?<!\!)\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 _TICK = re.compile(r"`([^`\n]+)`")
+_IMPORT = re.compile(r"(?:^|(?<=\s))@((?:\.{1,2}/)+[\w.@/-]+|[\w.-]+(?:/[\w.-]+)*\.md)(?=[\s,;:)]|$)")
 _PATH = re.compile(r"^(?:\.{1,2}/)?[\w.@-]+(?:/[\w.@-]+)*(?:/|\.[A-Za-z]\w*)$")
 _MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
 _HISTORY = [
@@ -183,6 +186,10 @@ def lint(path: Path, root: Path) -> list[tuple[int, str]]:
                     and not _ignored(t, root)):
                 out.append((n, f"path does not exist: {t}"))
         prose = _TICK.sub("", line)
+        for m in _IMPORT.finditer(prose):
+            t = m.group(1)
+            if not (base / t).exists() and not _external(t, base, root, prefixes):
+                out.append((n, f"import target does not exist: @{t}"))
         for rx, msg in _HISTORY:
             if rx.search(prose):
                 out.append((n, msg))
