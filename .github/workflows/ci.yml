@@ -52,6 +52,66 @@ jobs:
         env:
           CTD_REQUIRE_TRUFFLEHOG: "1"
 
+  # The unit tests use a stand-in for Grype; this job runs the real one, with one
+  # known-vulnerable package per stack.
+  sbom-match:
+    name: every stack is matched (Grype)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Install the Grype version sbom-scan.yml falls back to
+        run: |
+          v="$(sed -nE 's/.*\$\{v:-([0-9.]+)\}.*/\1/p' .github/workflows/sbom-scan.yml)"
+          id="$(docker create "ghcr.io/anchore/grype:v${v:?no fallback version found}")"
+          mkdir -p "$RUNNER_TEMP/bin"
+          docker cp "$id:/grype" "$RUNNER_TEMP/bin/grype"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: python -m unittest discover -s tests -p 'test_sbom.py' -v
+        env:
+          CTD_REQUIRE_GRYPE: "1"
+
+  # The action and the scan workflow run here from this commit, as a product would call them.
+  sbom-generate:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x64 }
+          - { os: windows-2025, platform: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: sbom
+        uses: $/.github/actions/sbom
+        with:
+          platform: ${{ matrix.platform }}
+          version: 1.0.0
+          config: tests/fixtures/sbom/sbom.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom-${{ matrix.platform }}
+          path: ${{ steps.sbom.outputs.file }}
+          if-no-files-found: error
+          retention-days: 1
+
+  sbom-scan:
+    needs: sbom-generate
+    strategy:
+      matrix:
+        platform: [linux-x64, windows-x64]
+    uses: $/.github/workflows/sbom-scan.yml
+    with:
+      artifact: sbom-${{ matrix.platform }}
+      harness-ref: ${{ github.sha }}
+      # A new advisory for the fixture must not turn unrelated pull requests red.
+      fail-on: critical
+
   budget:
     runs-on: ubuntu-24.04
     steps:
@@ -73,4 +133,4 @@ jobs:
         with:
           python-version: '3.x'
       - run: pip install zizmor==1.33.1
-      - run: zizmor --config .github/zizmor.yml --format=github .github/workflows templates/.github/workflows
+      - run: zizmor --config .github/zizmor.yml --format=github .github/workflows .github/actions templates/.github/workflows

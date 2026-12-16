@@ -11,6 +11,7 @@ All paths are under `${CLAUDE_PLUGIN_ROOT}/templates/` and land at the same rela
 | `.github/dependabot.yml` | always | one entry per ecosystem actually present, plus `github-actions` |
 | `.github/zizmor.yml` | always | org pinning policy for the zizmor CI job |
 | `.github/workflows/security.yml` | always | calls the org reusable secret-scan and zizmor workflows |
+| `.github/workflows/sbom.yml` | products only, once a release carries an SBOM | weekly vulnerability scan of the latest release |
 | `dart/analysis_options.pure.yaml` | pure Dart package | save as `analysis_options.yaml` |
 | `dart/analysis_options.flutter.yaml` | Flutter package or app | save as `analysis_options.yaml` |
 
